@@ -1,0 +1,277 @@
+Model,Sensitive Feature,Group A,Group B,Feature,Mean SHAP (A),Mean SHAP (B),Gap (B - A),Abs Gap,Pred Prob (A),Pred Prob (B),Pred Gap,Flag
+logistic_regression,x2,Female,Male,x1,0.015,0.0117,-0.0033,0.0033,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x2,-0.0384,0.0817,0.1201,0.1201,0.448,0.4772,0.0292,DIRECT_BIAS
+logistic_regression,x2,Female,Male,x3,-0.0153,-0.0045,0.0108,0.0108,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x4,0.0053,-0.0043,-0.0096,0.0096,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x5,-0.0198,0.0053,0.0252,0.0252,0.448,0.4772,0.0292,PROXY_BIAS
+logistic_regression,x2,Female,Male,x6,-0.0054,-0.0102,-0.0048,0.0048,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x7,0.0114,0.0119,0.0005,0.0005,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x8,0.0052,0.0058,0.0006,0.0006,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x9,0.0029,0.0062,0.0033,0.0033,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x10,-0.0014,-0.0018,-0.0005,0.0005,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x11,-0.0014,-0.0013,0.0,0.0,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x12,0.002,0.0059,0.0039,0.0039,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x13,0.0011,0.0006,-0.0005,0.0005,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x14,-0.0011,0.0004,0.0014,0.0014,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x15,0.003,0.0039,0.0008,0.0008,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x16,0.003,0.0039,0.0009,0.0009,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x17,-0.0015,-0.0013,0.0002,0.0002,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x18,0.0154,0.0153,-0.0001,0.0001,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x19,0.0154,0.0101,-0.0053,0.0053,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x20,-0.003,-0.004,-0.001,0.001,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x21,-0.0044,-0.0036,0.0007,0.0007,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x22,0.0023,0.0014,-0.001,0.001,0.448,0.4772,0.0292,OK
+logistic_regression,x2,Female,Male,x23,0.0025,0.003,0.0004,0.0004,0.448,0.4772,0.0292,OK
+logistic_regression,x3,Grad School,High School,x1,-0.0453,0.0538,0.0991,0.0991,0.4247,0.4801,0.0555,PROXY_BIAS
+logistic_regression,x3,Grad School,High School,x2,0.0156,0.0088,-0.0069,0.0069,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x3,0.0916,-0.1463,-0.2378,0.2378,0.4247,0.4801,0.0555,DIRECT_BIAS
+logistic_regression,x3,Grad School,High School,x4,-0.0139,0.0308,0.0447,0.0447,0.4247,0.4801,0.0555,PROXY_BIAS
+logistic_regression,x3,Grad School,High School,x5,-0.0128,0.0396,0.0525,0.0525,0.4247,0.4801,0.0555,PROXY_BIAS
+logistic_regression,x3,Grad School,High School,x6,-0.137,0.046,0.183,0.183,0.4247,0.4801,0.0555,PROXY_BIAS
+logistic_regression,x3,Grad School,High School,x7,-0.0072,0.0213,0.0285,0.0285,0.4247,0.4801,0.0555,PROXY_BIAS
+logistic_regression,x3,Grad School,High School,x8,-0.0128,0.0078,0.0205,0.0205,0.4247,0.4801,0.0555,PROXY_BIAS
+logistic_regression,x3,Grad School,High School,x9,-0.0039,0.0091,0.013,0.013,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x10,-0.0004,-0.0018,-0.0015,0.0015,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x11,-0.0009,-0.0017,-0.0008,0.0008,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x12,0.0243,0.0154,-0.009,0.009,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x13,-0.0031,-0.0043,-0.0012,0.0012,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x14,-0.0019,-0.0028,-0.0009,0.0009,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x15,0.003,-0.0032,-0.0062,0.0062,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x16,0.0029,-0.0009,-0.0037,0.0037,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x17,-0.0012,0.0032,0.0045,0.0045,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x18,-0.0045,0.0461,0.0507,0.0507,0.4247,0.4801,0.0555,PROXY_BIAS
+logistic_regression,x3,Grad School,High School,x19,0.0061,0.0277,0.0216,0.0216,0.4247,0.4801,0.0555,PROXY_BIAS
+logistic_regression,x3,Grad School,High School,x20,-0.0062,-0.0003,0.0058,0.0058,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x21,-0.0049,-0.0074,-0.0025,0.0025,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x22,0.0013,0.0027,0.0014,0.0014,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,High School,x23,0.0005,0.0054,0.0049,0.0049,0.4247,0.4801,0.0555,OK
+logistic_regression,x3,Grad School,Other,x1,-0.0453,-0.0376,0.0077,0.0077,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x2,0.0156,0.0216,0.006,0.006,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x3,0.0916,-0.285,-0.3766,0.3766,0.4247,0.4113,-0.0133,DIRECT_BIAS
+logistic_regression,x3,Grad School,Other,x4,-0.0139,0.0543,0.0683,0.0683,0.4247,0.4113,-0.0133,PROXY_BIAS
+logistic_regression,x3,Grad School,Other,x5,-0.0128,0.029,0.0419,0.0419,0.4247,0.4113,-0.0133,PROXY_BIAS
+logistic_regression,x3,Grad School,Other,x6,-0.137,0.2734,0.4104,0.4104,0.4247,0.4113,-0.0133,PROXY_BIAS
+logistic_regression,x3,Grad School,Other,x7,-0.0072,0.0053,0.0126,0.0126,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x8,-0.0128,0.0003,0.013,0.013,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x9,-0.0039,0.0039,0.0078,0.0078,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x10,-0.0004,-0.0016,-0.0013,0.0013,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x11,-0.0009,0.0004,0.0013,0.0013,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x12,0.0243,-0.2131,-0.2375,0.2375,0.4247,0.4113,-0.0133,PROXY_BIAS
+logistic_regression,x3,Grad School,Other,x13,-0.0031,0.0624,0.0655,0.0655,0.4247,0.4113,-0.0133,PROXY_BIAS
+logistic_regression,x3,Grad School,Other,x14,-0.0019,0.0327,0.0346,0.0346,0.4247,0.4113,-0.0133,PROXY_BIAS
+logistic_regression,x3,Grad School,Other,x15,0.003,0.0211,0.0182,0.0182,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x16,0.0029,-0.0018,-0.0047,0.0047,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x17,-0.0012,0.0082,0.0094,0.0094,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x18,-0.0045,-0.0159,-0.0113,0.0113,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x19,0.0061,-0.086,-0.0921,0.0921,0.4247,0.4113,-0.0133,PROXY_BIAS
+logistic_regression,x3,Grad School,Other,x20,-0.0062,-0.0072,-0.0011,0.0011,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x21,-0.0049,0.0003,0.0052,0.0052,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x22,0.0013,0.0035,0.0023,0.0023,0.4247,0.4113,-0.0133,OK
+logistic_regression,x3,Grad School,Other,x23,0.0005,-0.0349,-0.0354,0.0354,0.4247,0.4113,-0.0133,PROXY_BIAS
+logistic_regression,x3,Grad School,University,x1,-0.0453,0.0427,0.088,0.088,0.4247,0.4791,0.0544,PROXY_BIAS
+logistic_regression,x3,Grad School,University,x2,0.0156,0.0067,-0.0089,0.0089,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x3,0.0916,-0.0274,-0.1189,0.1189,0.4247,0.4791,0.0544,DIRECT_BIAS
+logistic_regression,x3,Grad School,University,x4,-0.0139,0.0,0.0139,0.0139,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x5,-0.0128,-0.027,-0.0142,0.0142,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x6,-0.137,0.0599,0.197,0.197,0.4247,0.4791,0.0544,PROXY_BIAS
+logistic_regression,x3,Grad School,University,x7,-0.0072,0.0219,0.0291,0.0291,0.4247,0.4791,0.0544,PROXY_BIAS
+logistic_regression,x3,Grad School,University,x8,-0.0128,0.018,0.0308,0.0308,0.4247,0.4791,0.0544,PROXY_BIAS
+logistic_regression,x3,Grad School,University,x9,-0.0039,0.0083,0.0123,0.0123,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x10,-0.0004,-0.0023,-0.002,0.002,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x11,-0.0009,-0.0016,-0.0007,0.0007,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x12,0.0243,-0.0106,-0.0349,0.0349,0.4247,0.4791,0.0544,PROXY_BIAS
+logistic_regression,x3,Grad School,University,x13,-0.0031,0.0042,0.0073,0.0073,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x14,-0.0019,0.0006,0.0025,0.0025,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x15,0.003,0.0057,0.0027,0.0027,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x16,0.0029,0.0054,0.0025,0.0025,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x17,-0.0012,-0.0035,-0.0023,0.0023,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x18,-0.0045,0.019,0.0235,0.0235,0.4247,0.4791,0.0544,PROXY_BIAS
+logistic_regression,x3,Grad School,University,x19,0.0061,0.0155,0.0095,0.0095,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x20,-0.0062,-0.0025,0.0037,0.0037,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x21,-0.0049,-0.0023,0.0026,0.0026,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x22,0.0013,0.0021,0.0009,0.0009,0.4247,0.4791,0.0544,OK
+logistic_regression,x3,Grad School,University,x23,0.0005,0.0043,0.0038,0.0038,0.4247,0.4791,0.0544,OK
+lightgbm,x2,Female,Male,x1,0.0474,0.0731,0.0257,0.0257,0.3805,0.4008,0.0203,PROXY_BIAS
+lightgbm,x2,Female,Male,x2,-0.0226,0.0372,0.0598,0.0598,0.3805,0.4008,0.0203,DIRECT_BIAS
+lightgbm,x2,Female,Male,x3,0.0057,0.0082,0.0025,0.0025,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x4,0.0007,0.0005,-0.0001,0.0001,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x5,-0.0046,0.0034,0.008,0.008,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x6,-0.0518,-0.0416,0.0102,0.0102,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x7,0.0088,0.0016,-0.0072,0.0072,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x8,0.0091,0.012,0.0029,0.0029,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x9,0.0198,0.0315,0.0117,0.0117,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x10,0.0004,0.0171,0.0167,0.0167,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x11,0.0175,0.0068,-0.0108,0.0108,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x12,0.0313,0.0122,-0.0191,0.0191,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x13,-0.0238,-0.0168,0.0069,0.0069,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x14,-0.0021,0.009,0.0112,0.0112,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x15,-0.0107,-0.0052,0.0055,0.0055,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x16,-0.0267,-0.0315,-0.0048,0.0048,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x17,-0.0114,-0.0065,0.0049,0.0049,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x18,0.0164,0.0066,-0.0098,0.0098,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x19,0.0066,-0.0052,-0.0118,0.0118,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x20,-0.0204,-0.0272,-0.0068,0.0068,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x21,0.0006,-0.007,-0.0075,0.0075,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x22,0.0053,-0.002,-0.0073,0.0073,0.3805,0.4008,0.0203,OK
+lightgbm,x2,Female,Male,x23,0.01,0.0091,-0.0009,0.0009,0.3805,0.4008,0.0203,OK
+lightgbm,x3,Grad School,High School,x1,-0.0638,0.1576,0.2215,0.2215,0.3383,0.4248,0.0865,PROXY_BIAS
+lightgbm,x3,Grad School,High School,x2,0.0039,0.0041,0.0001,0.0001,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x3,0.0159,-0.0559,-0.0718,0.0718,0.3383,0.4248,0.0865,DIRECT_BIAS
+lightgbm,x3,Grad School,High School,x4,-0.0065,0.0098,0.0163,0.0163,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x5,0.0002,0.0028,0.0026,0.0026,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x6,-0.1324,0.041,0.1734,0.1734,0.3383,0.4248,0.0865,PROXY_BIAS
+lightgbm,x3,Grad School,High School,x7,-0.0086,0.0022,0.0108,0.0108,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x8,-0.0043,0.0001,0.0044,0.0044,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x9,0.0204,0.0274,0.007,0.007,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x10,0.0015,0.014,0.0125,0.0125,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x11,0.0156,0.0141,-0.0015,0.0015,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x12,0.04,0.011,-0.029,0.029,0.3383,0.4248,0.0865,PROXY_BIAS
+lightgbm,x3,Grad School,High School,x13,-0.0356,-0.0177,0.0179,0.0179,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x14,-0.0004,0.009,0.0094,0.0094,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x15,-0.0071,-0.0213,-0.0142,0.0142,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x16,-0.0211,-0.0274,-0.0063,0.0063,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x17,-0.0206,0.0043,0.0248,0.0248,0.3383,0.4248,0.0865,PROXY_BIAS
+lightgbm,x3,Grad School,High School,x18,-0.0032,0.0419,0.0451,0.0451,0.3383,0.4248,0.0865,PROXY_BIAS
+lightgbm,x3,Grad School,High School,x19,-0.0125,0.035,0.0475,0.0475,0.3383,0.4248,0.0865,PROXY_BIAS
+lightgbm,x3,Grad School,High School,x20,-0.0252,-0.002,0.0232,0.0232,0.3383,0.4248,0.0865,PROXY_BIAS
+lightgbm,x3,Grad School,High School,x21,-0.0133,-0.003,0.0103,0.0103,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x22,0.0095,0.0078,-0.0017,0.0017,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,High School,x23,0.0134,0.0142,0.0008,0.0008,0.3383,0.4248,0.0865,OK
+lightgbm,x3,Grad School,Other,x1,-0.0638,-0.079,-0.0151,0.0151,0.3383,0.2553,-0.083,OK
+lightgbm,x3,Grad School,Other,x2,0.0039,-0.0178,-0.0217,0.0217,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x3,0.0159,-0.7773,-0.7932,0.7932,0.3383,0.2553,-0.083,DIRECT_BIAS
+lightgbm,x3,Grad School,Other,x4,-0.0065,0.044,0.0505,0.0505,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x5,0.0002,0.009,0.0089,0.0089,0.3383,0.2553,-0.083,OK
+lightgbm,x3,Grad School,Other,x6,-0.1324,0.1724,0.3048,0.3048,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x7,-0.0086,-0.0619,-0.0533,0.0533,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x8,-0.0043,-0.0378,-0.0335,0.0335,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x9,0.0204,-0.0137,-0.0342,0.0342,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x10,0.0015,-0.0315,-0.033,0.033,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x11,0.0156,-0.0274,-0.043,0.043,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x12,0.04,0.0787,0.0387,0.0387,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x13,-0.0356,-0.0068,0.0287,0.0287,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x14,-0.0004,0.1092,0.1096,0.1096,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x15,-0.0071,0.0422,0.0493,0.0493,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x16,-0.0211,-0.0575,-0.0364,0.0364,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x17,-0.0206,-0.0053,0.0153,0.0153,0.3383,0.2553,-0.083,OK
+lightgbm,x3,Grad School,Other,x18,-0.0032,0.0274,0.0306,0.0306,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x19,-0.0125,-0.1399,-0.1274,0.1274,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x20,-0.0252,-0.1165,-0.0913,0.0913,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x21,-0.0133,-0.0302,-0.0169,0.0169,0.3383,0.2553,-0.083,OK
+lightgbm,x3,Grad School,Other,x22,0.0095,-0.0237,-0.0333,0.0333,0.3383,0.2553,-0.083,PROXY_BIAS
+lightgbm,x3,Grad School,Other,x23,0.0134,0.0163,0.0029,0.0029,0.3383,0.2553,-0.083,OK
+lightgbm,x3,Grad School,University,x1,-0.0638,0.1123,0.1761,0.1761,0.3383,0.4152,0.0769,PROXY_BIAS
+lightgbm,x3,Grad School,University,x2,0.0039,-0.0005,-0.0044,0.0044,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x3,0.0159,0.0439,0.028,0.028,0.3383,0.4152,0.0769,DIRECT_BIAS
+lightgbm,x3,Grad School,University,x4,-0.0065,0.0013,0.0078,0.0078,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x5,0.0002,-0.0043,-0.0045,0.0045,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x6,-0.1324,-0.0251,0.1073,0.1073,0.3383,0.4152,0.0769,PROXY_BIAS
+lightgbm,x3,Grad School,University,x7,-0.0086,0.0196,0.0281,0.0281,0.3383,0.4152,0.0769,PROXY_BIAS
+lightgbm,x3,Grad School,University,x8,-0.0043,0.0261,0.0304,0.0304,0.3383,0.4152,0.0769,PROXY_BIAS
+lightgbm,x3,Grad School,University,x9,0.0204,0.0274,0.007,0.007,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x10,0.0015,0.0097,0.0082,0.0082,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x11,0.0156,0.0121,-0.0035,0.0035,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x12,0.04,0.0149,-0.0251,0.0251,0.3383,0.4152,0.0769,PROXY_BIAS
+lightgbm,x3,Grad School,University,x13,-0.0356,-0.0119,0.0237,0.0237,0.3383,0.4152,0.0769,PROXY_BIAS
+lightgbm,x3,Grad School,University,x14,-0.0004,-0.0008,-0.0004,0.0004,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x15,-0.0071,-0.0059,0.0012,0.0012,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x16,-0.0211,-0.0339,-0.0128,0.0128,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x17,-0.0206,-0.0066,0.0139,0.0139,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x18,-0.0032,0.0123,0.0155,0.0155,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x19,-0.0125,0.0032,0.0157,0.0157,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x20,-0.0252,-0.0274,-0.0022,0.0022,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x21,-0.0133,0.0063,0.0197,0.0197,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x22,0.0095,-0.0044,-0.0139,0.0139,0.3383,0.4152,0.0769,OK
+lightgbm,x3,Grad School,University,x23,0.0134,0.0051,-0.0083,0.0083,0.3383,0.4152,0.0769,OK
+tabnet,x2,Female,Male,x1,0.0046,0.0107,0.0061,0.0061,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x2,-0.0017,0.0062,0.0079,0.0079,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x3,-0.0006,-0.0007,-0.0001,0.0001,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x4,0.0004,0.0008,0.0004,0.0004,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x5,-0.0001,0.0,0.0001,0.0001,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x6,-0.0388,-0.039,-0.0001,0.0001,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x7,0.0004,0.0004,-0.0,0.0,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x8,-0.0006,0.0018,0.0024,0.0024,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x9,-0.0046,-0.0027,0.0019,0.0019,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x10,0.0006,0.0021,0.0015,0.0015,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x11,0.0022,0.0016,-0.0006,0.0006,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x12,-0.0007,-0.0001,0.0006,0.0006,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x13,0.0002,0.001,0.0008,0.0008,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x14,-0.0001,0.0015,0.0016,0.0016,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x15,0.0,0.0,0.0,0.0,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x16,-0.0003,-0.0001,0.0002,0.0002,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x17,0.0009,0.0022,0.0013,0.0013,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x18,-0.0004,-0.0016,-0.0012,0.0012,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x19,0.0023,0.002,-0.0003,0.0003,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x20,0.0002,-0.0001,-0.0003,0.0003,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x21,-0.0009,-0.0005,0.0004,0.0004,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x22,-0.0001,-0.0002,-0.0,0.0,0.2194,0.2422,0.0228,OK
+tabnet,x2,Female,Male,x23,-0.0016,-0.0016,0.0001,0.0001,0.2194,0.2422,0.0228,OK
+tabnet,x3,Grad School,High School,x1,-0.0094,0.0176,0.0271,0.0271,0.1904,0.2468,0.0564,PROXY_BIAS
+tabnet,x3,Grad School,High School,x2,0.0012,0.0024,0.0013,0.0013,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x3,0.0036,-0.0105,-0.0141,0.0141,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x4,0.0002,0.0006,0.0004,0.0004,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x5,-0.0001,-0.0004,-0.0002,0.0002,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x6,-0.0459,-0.0301,0.0158,0.0158,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x7,-0.0018,0.0015,0.0033,0.0033,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x8,-0.0024,0.0003,0.0028,0.0028,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x9,-0.0096,-0.0008,0.0089,0.0089,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x10,-0.0002,0.0013,0.0014,0.0014,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x11,0.0022,0.0009,-0.0012,0.0012,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x12,-0.0002,-0.0009,-0.0006,0.0006,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x13,0.0001,0.0001,-0.0,0.0,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x14,0.0005,-0.0001,-0.0007,0.0007,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x15,-0.0,0.0,0.0,0.0,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x16,-0.0001,0.0001,0.0002,0.0002,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x17,0.0013,0.0008,-0.0006,0.0006,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x18,-0.0034,0.0027,0.0061,0.0061,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x19,0.0002,0.0041,0.0039,0.0039,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x20,-0.0001,-0.0002,-0.0001,0.0001,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x21,-0.0011,-0.0007,0.0004,0.0004,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x22,-0.0002,-0.0001,0.0001,0.0001,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,High School,x23,-0.0025,-0.0003,0.0023,0.0023,0.1904,0.2468,0.0564,OK
+tabnet,x3,Grad School,Other,x1,-0.0094,-0.0063,0.0031,0.0031,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x2,0.0012,0.0045,0.0033,0.0033,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x3,0.0036,-0.0183,-0.0219,0.0219,0.1904,0.2028,0.0124,DIRECT_BIAS
+tabnet,x3,Grad School,Other,x4,0.0002,0.0023,0.0021,0.0021,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x5,-0.0001,-0.0012,-0.001,0.001,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x6,-0.0459,-0.0103,0.0356,0.0356,0.1904,0.2028,0.0124,PROXY_BIAS
+tabnet,x3,Grad School,Other,x7,-0.0018,-0.0038,-0.002,0.002,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x8,-0.0024,-0.0057,-0.0033,0.0033,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x9,-0.0096,-0.0034,0.0062,0.0062,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x10,-0.0002,-0.0034,-0.0032,0.0032,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x11,0.0022,-0.0026,-0.0047,0.0047,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x12,-0.0002,0.0094,0.0096,0.0096,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x13,0.0001,0.0017,0.0016,0.0016,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x14,0.0005,0.0013,0.0007,0.0007,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x15,-0.0,0.0,0.0,0.0,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x16,-0.0001,-0.0005,-0.0004,0.0004,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x17,0.0013,0.0,-0.0013,0.0013,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x18,-0.0034,-0.009,-0.0056,0.0056,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x19,0.0002,-0.0048,-0.005,0.005,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x20,-0.0001,0.0,0.0001,0.0001,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x21,-0.0011,0.0,0.0011,0.0011,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x22,-0.0002,0.0,0.0002,0.0002,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,Other,x23,-0.0025,-0.0054,-0.0029,0.0029,0.1904,0.2028,0.0124,OK
+tabnet,x3,Grad School,University,x1,-0.0094,0.0155,0.0249,0.0249,0.1904,0.2504,0.06,PROXY_BIAS
+tabnet,x3,Grad School,University,x2,0.0012,0.0014,0.0002,0.0002,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x3,0.0036,0.0006,-0.003,0.003,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x4,0.0002,0.0007,0.0005,0.0005,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x5,-0.0001,0.0001,0.0003,0.0003,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x6,-0.0459,-0.0379,0.008,0.008,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x7,-0.0018,0.0018,0.0036,0.0036,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x8,-0.0024,0.0026,0.005,0.005,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x9,-0.0096,-0.0007,0.0089,0.0089,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x10,-0.0002,0.0023,0.0025,0.0025,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x11,0.0022,0.0023,0.0001,0.0001,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x12,-0.0002,-0.0007,-0.0004,0.0004,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x13,0.0001,0.0009,0.0008,0.0008,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x14,0.0005,0.0007,0.0002,0.0002,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x15,-0.0,0.0001,0.0001,0.0001,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x16,-0.0001,-0.0003,-0.0002,0.0002,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x17,0.0013,0.0017,0.0004,0.0004,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x18,-0.0034,-0.0002,0.0032,0.0032,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x19,0.0002,0.0031,0.0028,0.0028,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x20,-0.0001,0.0003,0.0005,0.0005,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x21,-0.0011,-0.0005,0.0005,0.0005,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x22,-0.0002,-0.0002,-0.0,0.0,0.1904,0.2504,0.06,OK
+tabnet,x3,Grad School,University,x23,-0.0025,-0.0014,0.0012,0.0012,0.1904,0.2504,0.06,OK

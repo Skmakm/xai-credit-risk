@@ -1,134 +1,109 @@
 """
-LIME Explainer — Cross-platform fixed version
+LIME Explainer — instance-level explanations for LR, LightGBM, TabNet
+
+Generates per-instance surrogate model explanations with human-readable
+feature-contribution rules and threshold conditions.
 """
 
-import pandas as pd
+from __future__ import annotations
+
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 from lime.lime_tabular import LimeTabularExplainer
 import joblib
-from pathlib import Path
-import warnings
-warnings.filterwarnings("ignore")
 
-# --------------------------------------------------
-# ✅ Cross-platform paths
-# --------------------------------------------------
-BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-MODELS_DIR = BASE_DIR / "models"
-RESULTS_DIR = BASE_DIR / "results"
-FIGURES_DIR = BASE_DIR / "figures"
+from src.config import (
+    MODELS_DIR, RESULTS_DIR, FIGURES_DIR,
+    MODEL_NAMES, LIME_NUM_FEATURES, LIME_NUM_SAMPLES, LIME_INSTANCES,
+)
+from src.utils import predict, load_preprocessed
 
-for d in [DATA_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR]:
-    d.mkdir(exist_ok=True)
+FIGURES_DIR.mkdir(exist_ok=True)
 
-
-# ==================================================
-# LIME EXPLAINER
-# ==================================================
 
 class LIMEExplainer:
+    """Wrapper around ``LimeTabularExplainer`` for a single model."""
 
-    def __init__(self, model, X_train, feature_names=None):
+    def __init__(self, model, X_train: pd.DataFrame,
+                 feature_names: list[str] | None = None):
         self.model = model
-        self.X_train = X_train
         self.feature_names = feature_names or X_train.columns.tolist()
         self.explainer = LimeTabularExplainer(
             X_train.values,
             feature_names=self.feature_names,
             mode="classification",
-            random_state=42
+            random_state=42,
         )
 
-    def explain_instance(self, instance, num_features=10, num_samples=3000):
+    def explain_instance(
+        self,
+        instance: np.ndarray,
+        num_features: int = LIME_NUM_FEATURES,
+        num_samples: int = LIME_NUM_SAMPLES,
+    ) -> dict:
+        """Explain a single prediction.
 
+        Returns ``{"explanation": ..., "predicted_class": int}``.
+        """
         exp = self.explainer.explain_instance(
             instance,
             self.model.predict_proba,
             num_features=num_features,
-            num_samples=num_samples
+            num_samples=num_samples,
         )
+        pred = self.model.predict(np.array([instance]))[0]
+        return {"explanation": exp, "predicted_class": int(pred)}
 
-        pred = self.model.predict([instance])[0]
-
-        return {
-            "explanation": exp,
-            "predicted_class": int(pred)
-        }
-
-    def plot(self, exp_result, save_name=None):
-
+    def plot(self, exp_result: dict, save_name: str | None = None) -> None:
+        """Render and optionally save the LIME pyplot figure."""
         exp_result["explanation"].as_pyplot_figure()
-
         if save_name:
             path = FIGURES_DIR / save_name
             plt.savefig(path, dpi=300, bbox_inches="tight")
             print("Saved:", path)
+        plt.close("all")
 
-        plt.show()
-
-    def contributions_df(self, exp_result):
-
-        rows = []
-        for feat, val in exp_result["explanation"].as_list():
-            rows.append({
-                "feature": feat,
-                "contribution": val,
-                "abs_contribution": abs(val)
-            })
-
+    def contributions_df(self, exp_result: dict) -> pd.DataFrame:
+        """Return a sorted DataFrame of feature contributions."""
+        rows = [
+            {"feature": feat, "contribution": val,
+             "abs_contribution": abs(val)}
+            for feat, val in exp_result["explanation"].as_list()
+        ]
         return pd.DataFrame(rows).sort_values(
-            "abs_contribution",
-            ascending=False
+            "abs_contribution", ascending=False,
         )
 
 
-# ==================================================
-# MAIN PIPELINE
-# ==================================================
-
 def main():
-
-    print("="*80)
+    """Pipeline entry point — explain instances for all models."""
+    print("=" * 80)
     print("LIME EXPLANATIONS")
-    print("="*80)
+    print("=" * 80)
 
     test_data = joblib.load(RESULTS_DIR / "test_data.pkl")
     X_test = test_data["X_test"]
+    preprocessed = load_preprocessed()
+    X_train = preprocessed["X_train"]
 
-    pre = joblib.load(DATA_DIR / "preprocessed_data.pkl")
-    X_train = pre["X_train"]
-
-    models = {
-        "logistic_regression": joblib.load(MODELS_DIR / "logistic_regression.pkl"),
-        "random_forest": joblib.load(MODELS_DIR / "random_forest.pkl"),
-        "xgboost": joblib.load(MODELS_DIR / "xgboost.pkl"),
-    }
-
-    lime_results = {}
-
-    for name, model in models.items():
-
+    lime_results: dict = {}
+    for name in MODEL_NAMES:
         print("\nModel:", name)
-
+        model = joblib.load(MODELS_DIR / f"{name}.pkl")
         explainer = LIMEExplainer(model, X_train)
-
         results = []
-        for i in range(3):
+        for i in range(LIME_INSTANCES):
             exp = explainer.explain_instance(X_test.iloc[i].values)
             explainer.plot(exp, f"lime_{name}_{i}.png")
-
             results.append({
                 "predicted_class": exp["predicted_class"],
-                "feature_contributions": explainer.contributions_df(exp)
+                "feature_contributions": explainer.contributions_df(exp),
             })
-
         lime_results[name] = results
 
     joblib.dump(lime_results, RESULTS_DIR / "lime_results.pkl")
     print("Saved LIME results.")
-
     return lime_results
 
 

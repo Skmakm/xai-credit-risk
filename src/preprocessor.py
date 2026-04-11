@@ -97,32 +97,6 @@ class CreditRiskPreprocessor:
         )
 
 
-# ==================================================
-# FEATURE ENGINEERING
-# ==================================================
-
-class FeatureEngineer:
-
-    @staticmethod
-    def create_aggregate_features(data):
-
-        df = data.copy()
-
-        bill_cols = [c for c in df.columns if "BILL_AMT" in c]
-        pay_cols  = [c for c in df.columns if "PAY_AMT" in c]
-
-        if bill_cols:
-            df["TOTAL_BILL_6M"] = df[bill_cols].sum(axis=1)
-
-        if pay_cols:
-            df["TOTAL_PAY_6M"] = df[pay_cols].sum(axis=1)
-
-        return df
-
-
-# ==================================================
-# DEMO MAIN
-# ==================================================
 
 def main():
 

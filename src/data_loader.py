@@ -152,7 +152,7 @@ class CreditRiskDataLoader:
         plt.savefig(out, dpi=300, bbox_inches="tight")
         print("Saved:", out)
 
-        plt.show()
+        plt.close("all")
 
     # --------------------------------------------------
     # SUMMARY

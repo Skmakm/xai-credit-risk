@@ -1,137 +1,107 @@
 """
-Quick Model Training — Cross-platform fixed
-Simplified version without heavy hyperparameter tuning
+Model Training and Evaluation — Logistic Regression | LightGBM | TabNet
+
+All hyper-parameters live in ``src.config`` so that training and
+cross-validation stay in sync.
 """
+
+from __future__ import annotations
 
 import pandas as pd
 import numpy as np
 import joblib
-from pathlib import Path
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score
-import xgboost as xgb
-import warnings
-warnings.filterwarnings("ignore")
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+)
 
-# --------------------------------------------------
-# ✅ Cross-platform paths
-# --------------------------------------------------
-BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-MODELS_DIR = BASE_DIR / "models"
-RESULTS_DIR = BASE_DIR / "results"
-
-for d in [DATA_DIR, MODELS_DIR, RESULTS_DIR]:
-    d.mkdir(exist_ok=True)
+from src.config import (
+    DATA_DIR, MODELS_DIR, RESULTS_DIR, SEED, METRICS, MODEL_NAMES,
+)
+from src.utils import make_model, fit_model, predict
 
 
-# ==================================================
-# QUICK TRAIN
-# ==================================================
+def evaluate_model(
+    model,
+    X_test: pd.DataFrame,
+    y_test: pd.Series,
+) -> dict[str, float]:
+    """Compute all five classification metrics on a fitted model."""
+    y_pred, y_proba = predict(model, X_test)
+    return {
+        "Accuracy": accuracy_score(y_test, y_pred),
+        "Precision": precision_score(y_test, y_pred),
+        "Recall": recall_score(y_test, y_pred),
+        "F1-Score": f1_score(y_test, y_pred),
+        "ROC-AUC": roc_auc_score(y_test, y_proba),
+    }
+
 
 def quick_train_models():
+    """Train all three models, evaluate, and persist artefacts.
 
-    # Load preprocessed data
-    preprocessed_data = joblib.load(DATA_DIR / "preprocessed_data.pkl")
+    Returns
+    -------
+    tuple[dict, dict, pd.DataFrame, pd.Series]
+        ``(models, legacy_results, X_test, y_test)``
+    """
+    data = joblib.load(DATA_DIR / "preprocessed_data.pkl")
+    X_train, X_test = data["X_train"], data["X_test"]
+    y_train, y_test = data["y_train"], data["y_test"]
 
-    X_train = preprocessed_data["X_train"]
-    X_test  = preprocessed_data["X_test"]
-    y_train = preprocessed_data["y_train"]
-    y_test  = preprocessed_data["y_test"]
-
-    print("="*60)
-    print("QUICK MODEL TRAINING")
-    print("="*60)
-    print("Train shape:", X_train.shape)
-    print("Test shape:", X_test.shape)
+    print("=" * 65)
+    print("MODEL TRAINING - Logistic Regression | LightGBM | TabNet")
+    print("=" * 65)
+    print(f"Train: {X_train.shape}  Test: {X_test.shape}  Seed: {SEED}")
 
     models = {}
+    for i, name in enumerate(MODEL_NAMES, 1):
+        display = {"logistic_regression": "Logistic Regression",
+                    "lightgbm": "LightGBM",
+                    "tabnet": "TabNet"}[name]
+        print(f"\n[{i}/{len(MODEL_NAMES)}] Training {display} ...")
+        model = make_model(name)
+        fit_model(model, X_train, y_train)
+        models[name] = model
 
-    # ---------------------------------------------
-    # Logistic Regression
-    # ---------------------------------------------
-    print("\nTraining Logistic Regression...")
-    lr = LogisticRegression(
-        random_state=42,
-        max_iter=1000,
-        class_weight="balanced"
-    )
-    lr.fit(X_train, y_train)
-    models["logistic_regression"] = lr
+    # ── Evaluate ─────────────────────────────────────────────────
+    print("\n" + "=" * 65)
+    print("EVALUATION RESULTS")
+    print("=" * 65)
 
-    # ---------------------------------------------
-    # Random Forest
-    # ---------------------------------------------
-    print("Training Random Forest...")
-    rf = RandomForestClassifier(
-        n_estimators=120,
-        random_state=42,
-        class_weight="balanced"
-    )
-    rf.fit(X_train, y_train)
-    models["random_forest"] = rf
-
-    # ---------------------------------------------
-    # XGBoost
-    # ---------------------------------------------
-    print("Training XGBoost...")
-    scale_pos_weight = len(y_train[y_train == 0]) / len(y_train[y_train == 1])
-
-    xgb_model = xgb.XGBClassifier(
-        n_estimators=120,
-        random_state=42,
-        scale_pos_weight=scale_pos_weight,
-        eval_metric="logloss"
-    )
-
-    xgb_model.fit(X_train, y_train)
-    models["xgboost"] = xgb_model
-
-    # ==================================================
-    # EVALUATION
-    # ==================================================
-
-    print("\nMODEL EVALUATION")
-    print("="*60)
-
-    results = {}
-
+    rows: list[dict] = []
+    legacy_results: dict = {}
     for name, model in models.items():
-
-        y_pred = model.predict(X_test)
-        y_proba = model.predict_proba(X_test)[:, 1]
-
-        metrics = {
-            "accuracy": accuracy_score(y_test, y_pred),
-            "precision": precision_score(y_test, y_pred),
-            "recall": recall_score(y_test, y_pred),
-            "f1": f1_score(y_test, y_pred),
-            "roc_auc": roc_auc_score(y_test, y_proba)
+        metrics = evaluate_model(model, X_test, y_test)
+        metrics["Model"] = name
+        rows.append(metrics)
+        legacy_results[name] = {
+            "accuracy": metrics["Accuracy"],
+            "precision": metrics["Precision"],
+            "recall": metrics["Recall"],
+            "f1": metrics["F1-Score"],
+            "roc_auc": metrics["ROC-AUC"],
         }
 
-        results[name] = metrics
+    df = pd.DataFrame(rows).set_index("Model")[list(METRICS)]
+    print("\n" + df.to_string(float_format="%.4f") + "\n")
 
-        print(f"\n{name.upper()}")
-        for k, v in metrics.items():
-            print(f"{k}: {v:.4f}")
-
-    # ==================================================
-    # SAVE
-    # ==================================================
+    csv_path = RESULTS_DIR / "results.csv"
+    df.to_csv(csv_path)
+    print(f"Saved results table -> {csv_path}")
 
     for name, model in models.items():
         joblib.dump(model, MODELS_DIR / f"{name}.pkl")
 
-    joblib.dump(results, RESULTS_DIR / "quick_results.pkl")
-    joblib.dump(
-        {"X_test": X_test, "y_test": y_test},
-        RESULTS_DIR / "test_data.pkl"
-    )
+    joblib.dump(legacy_results, RESULTS_DIR / "quick_results.pkl")
+    joblib.dump({"X_test": X_test, "y_test": y_test},
+                RESULTS_DIR / "test_data.pkl")
 
-    print("\nSaved models + results")
-
-    return models, results, X_test, y_test
+    print("Saved models + artefacts.\n")
+    return models, legacy_results, X_test, y_test
 
 
 if __name__ == "__main__":

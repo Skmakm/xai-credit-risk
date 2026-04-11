@@ -1,0 +1,13 @@
+Model,Feature,Privileged,Unprivileged,DIR,Flag
+lightgbm,x2,Male,Female,0.8425,PASS
+lightgbm,x3,High School,Grad School,0.7013,FAIL
+lightgbm,x3,High School,Other,0.2221,FAIL
+lightgbm,x3,High School,University,0.9412,PASS
+logistic_regression,x2,Male,Female,0.7062,FAIL
+logistic_regression,x3,University,Grad School,0.7304,FAIL
+logistic_regression,x3,University,High School,0.8919,PASS
+logistic_regression,x3,University,Other,0.2,FAIL
+tabnet,x2,Male,Female,0.9364,PASS
+tabnet,x3,University,Grad School,0.6545,FAIL
+tabnet,x3,University,High School,0.9998,PASS
+tabnet,x3,University,Other,0.3434,FAIL

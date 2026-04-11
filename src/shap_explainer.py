@@ -1,118 +1,130 @@
 """
-SHAP Explainer — Cross-platform fixed
+SHAP Explainability Module — research-quality outputs
+
+Generates summary (beeswarm), bar, and force plots for each model
+using the appropriate SHAP backend.  All artefacts go to
+``outputs/shap/`` at 300 DPI.
 """
 
-import pandas as pd
+from __future__ import annotations
+
 import numpy as np
 import shap
 import joblib
 import matplotlib.pyplot as plt
-from pathlib import Path
-import warnings
-warnings.filterwarnings("ignore")
 
-# --------------------------------------------------
-# ✅ Cross-platform paths
-# --------------------------------------------------
-BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-MODELS_DIR = BASE_DIR / "models"
-RESULTS_DIR = BASE_DIR / "results"
-FIGURES_DIR = BASE_DIR / "figures"
-
-for d in [DATA_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR]:
-    d.mkdir(exist_ok=True)
+from src.config import (
+    MODELS_DIR, RESULTS_DIR, SHAP_DIR,
+    MODEL_NAMES, SHAP_GLOBAL_SAMPLES,
+)
+from src.utils import (
+    create_explainer, compute_shap_values, load_preprocessed,
+)
 
 
-# ==================================================
-# SHAP EXPLAINER
-# ==================================================
+def explain_model(
+    model,
+    X_train,
+    X_test,
+    model_name: str = "model",
+    sample_index: int = 0,
+) -> dict:
+    """Generate all SHAP artefacts for a single trained model.
 
-class SHAPExplainer:
+    Parameters
+    ----------
+    model        : fitted classifier with ``.predict`` / ``.predict_proba``
+    X_train      : pd.DataFrame — training features (background data)
+    X_test       : pd.DataFrame — test features (to explain)
+    model_name   : slug used in output filenames
+    sample_index : row index in X_test used for the local force plot
 
-    def __init__(self, model, X_train):
-        self.model = model
-        self.X_train = X_train
-        self.explainer = None
+    Returns
+    -------
+    dict  ``{shap_values, feature_names, X_sampled}``
+    """
+    explainer = create_explainer(model, X_train)
 
-    def create(self):
+    X_sampled = X_test.sample(
+        n=min(SHAP_GLOBAL_SAMPLES, len(X_test)), random_state=42,
+    )
+    shap_values = compute_shap_values(explainer, X_sampled, model)
 
-        name = type(self.model).__name__.lower()
+    is_tabnet = "tabnet" in type(model).__name__.lower()
+    plot_data = X_sampled.values if is_tabnet else X_sampled
 
-        if "forest" in name or "xgb" in name or "tree" in name:
-            self.explainer = shap.TreeExplainer(self.model)
-        else:
-            self.explainer = shap.LinearExplainer(self.model, self.X_train)
+    # 1. Summary (beeswarm)
+    plt.figure()
+    shap.summary_plot(shap_values, plot_data, show=False)
+    summary_path = SHAP_DIR / f"{model_name}_summary.png"
+    plt.savefig(summary_path, dpi=300, bbox_inches="tight")
+    plt.close("all")
+    print(f"  [summary]  {summary_path}")
 
-        return self.explainer
+    # 2. Bar — mean |SHAP| per feature
+    plt.figure()
+    shap.summary_plot(shap_values, plot_data, plot_type="bar", show=False)
+    bar_path = SHAP_DIR / f"{model_name}_bar.png"
+    plt.savefig(bar_path, dpi=300, bbox_inches="tight")
+    plt.close("all")
+    print(f"  [bar]      {bar_path}")
 
-    def compute(self, X, sample_size=80):
+    # 3. Force plot — local explanation
+    n_features = X_test.shape[1]
+    single_row = X_test.iloc[sample_index]
+    sv_single = np.asarray(
+        compute_shap_values(
+            explainer, X_test.iloc[[sample_index]], model,
+        )
+    ).flatten()
 
-        if self.explainer is None:
-            self.create()
+    if sv_single.shape[0] == 2 * n_features:
+        sv_single = sv_single[n_features:]
+    elif sv_single.shape[0] > n_features:
+        sv_single = sv_single[:n_features]
 
-        Xs = X.sample(min(sample_size, len(X)), random_state=42)
+    base_val = explainer.expected_value
+    if isinstance(base_val, (list, np.ndarray)):
+        base_val = float(np.asarray(base_val).flatten()[1])
 
-        shap_values = self.explainer.shap_values(Xs)
+    shap.force_plot(base_val, sv_single, single_row, matplotlib=True,
+                    show=False)
+    force_path = SHAP_DIR / f"{model_name}_force_idx{sample_index}.png"
+    plt.savefig(force_path, dpi=300, bbox_inches="tight")
+    plt.close("all")
+    print(f"  [force]    {force_path}")
 
-        # binary classifier handling
-        if isinstance(shap_values, list):
-            shap_values = shap_values[1]
+    return {
+        "shap_values": shap_values,
+        "feature_names": list(X_test.columns),
+        "X_sampled": X_sampled,
+    }
 
-        return shap_values, Xs
-
-    def summary_plot(self, shap_values, Xs, name):
-
-        out = FIGURES_DIR / f"shap_summary_{name}.png"
-
-        shap.summary_plot(shap_values, Xs, show=False)
-        plt.savefig(out, dpi=300, bbox_inches="tight")
-        plt.close()
-
-        print("Saved:", out)
-
-
-# ==================================================
-# MAIN
-# ==================================================
 
 def main():
-
-    print("="*80)
-    print("SHAP EXPLANATIONS")
-    print("="*80)
+    """Pipeline entry point — explain all three models."""
+    print("=" * 70)
+    print("SHAP EXPLAINABILITY - research-quality outputs")
+    print("=" * 70)
 
     test_data = joblib.load(RESULTS_DIR / "test_data.pkl")
     X_test = test_data["X_test"]
+    preprocessed = load_preprocessed()
+    X_train = preprocessed["X_train"]
 
-    pre = joblib.load(DATA_DIR / "preprocessed_data.pkl")
-    X_train = pre["X_train"]
-
-    models = {
-        "logistic_regression": joblib.load(MODELS_DIR / "logistic_regression.pkl"),
-        "random_forest": joblib.load(MODELS_DIR / "random_forest.pkl"),
-        "xgboost": joblib.load(MODELS_DIR / "xgboost.pkl"),
-    }
-
-    shap_results = {}
-
-    for name, model in models.items():
-
-        print("\nModel:", name)
-
-        exp = SHAPExplainer(model, X_train)
-        shap_vals, Xs = exp.compute(X_test)
-
-        exp.summary_plot(shap_vals, Xs, name)
-
+    shap_results: dict = {}
+    for name in MODEL_NAMES:
+        print(f"\n>> {name}")
+        model = joblib.load(MODELS_DIR / f"{name}.pkl")
+        result = explain_model(model, X_train, X_test,
+                               model_name=name, sample_index=0)
         shap_results[name] = {
-            "shap_values": shap_vals,
-            "feature_names": list(X_train.columns)
+            "shap_values": result["shap_values"],
+            "feature_names": result["feature_names"],
         }
 
     joblib.dump(shap_results, RESULTS_DIR / "shap_results.pkl")
-    print("\nSaved SHAP results")
-
+    print(f"\nSHAP artefacts saved to {SHAP_DIR}/")
     return shap_results
 
 
