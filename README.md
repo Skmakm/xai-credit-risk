@@ -1,7 +1,19 @@
 # Explainable AI for Credit Risk Prediction
 
-![Python](https://img.shields.io/badge/Python-3.12-blue.svg)
-![License](https://img.shields.io/badge/License-MIT-green.svg)
+![Python](https://img.shields.io/badge/Python-3.10+-blue)
+
+![Status](https://img.shields.io/badge/Status-Production-green)
+
+![ML](https://img.shields.io/badge/Machine%20Learning-XAI-orange)
+
+![License](https://img.shields.io/badge/License-MIT-green)
+
+## 📊 Highlights
+- 3 ML models benchmarked: Logistic Regression, LightGBM, TabNet
+- SHAP (global + local) and LIME explainability
+- Fairness audit using Disparate Impact Ratio (DIR)
+- SHAP-based bias decomposition across demographics
+- Interactive Streamlit web application
 
 A reproducible research framework that benchmarks **Logistic Regression**, **LightGBM**, and **TabNet** on the UCI Credit Card Default dataset (30,000 clients, 22.1% default rate), applies **SHAP** and **LIME** explainability to all three architectures, and conducts a **dual fairness audit** — performance disaggregation and SHAP-based bias decomposition — across gender and education subgroups. The pipeline is validated with stratified 5-fold cross-validation (per-fold scaling, no leakage) and produces regulator-ready audit trails including force plots, disparate impact ratios, and feature-level bias flags.
 
