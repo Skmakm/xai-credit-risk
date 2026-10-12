@@ -111,8 +111,12 @@ def compute_disparate_impact(df: pd.DataFrame) -> pd.DataFrame:
 
 def plot_fairness_heatmap(report_df: pd.DataFrame, save_dir) -> None:
     """Recall heatmap per demographic feature."""
+    from pathlib import Path
+
     import seaborn as sns
 
+    save_dir = Path(save_dir)
+    save_dir.mkdir(parents=True, exist_ok=True)
     for feature in report_df["Feature"].unique():
         sub = report_df[report_df["Feature"] == feature]
         pivot = sub.pivot_table(index="Model", columns="Group", values="Recall")

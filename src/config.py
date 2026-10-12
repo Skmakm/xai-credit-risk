@@ -106,5 +106,11 @@ MODEL_FAMILY: dict[str, str] = {
 
 MODEL_NAMES: tuple[str, ...] = ("logistic_regression", "lightgbm", "tabnet")
 
+# ── MLflow experiment tracking / registry ────────────────────────────
+MLFLOW_TRACKING_DIR: Path = BASE_DIR / "mlruns"
+MLFLOW_EXPERIMENT: str = "credit-risk-xai"
+PRODUCTION_MODELS_DIR: Path = MODELS_DIR / "production"
+PROMOTION_F1_THRESHOLD: float = 0.50
+
 # ── Approve/reject threshold (Streamlit app) ─────────────────────────
 DECISION_THRESHOLD: float = 0.50

@@ -12,7 +12,7 @@ report naming every offending row and column.
 from __future__ import annotations
 
 import pandera.pandas as pa
-from pandera import Column, Field
+from pandera import Field
 from pandera.typing import DataFrame
 
 TARGET_COLUMN = "default"
@@ -78,6 +78,4 @@ __all__ = [
     "validate_dataframe",
     "TARGET_COLUMN",
     "FEATURE_COLUMNS",
-    "Check",
-    "Column",
 ]

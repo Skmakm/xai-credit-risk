@@ -46,14 +46,26 @@ def evaluate_model(
     }
 
 
-def quick_train_models():
-    """Train all three models, evaluate, and persist artefacts.
+def quick_train_models(
+    model_names: tuple[str, ...] | list[str] | None = None,
+    log_to_mlflow: bool = False,
+):
+    """Train models, evaluate, and persist artefacts.
+
+    Parameters
+    ----------
+    model_names:
+        Subset of ``MODEL_NAMES`` to train (default: all three).
+        Kept configurable so tests can exercise training without torch.
+    log_to_mlflow:
+        Log every model run (params, metrics, artefact) to MLflow.
 
     Returns
     -------
     tuple[dict, dict, pd.DataFrame, pd.Series]
         ``(models, legacy_results, X_test, y_test)``
     """
+    names: tuple[str, ...] = tuple(model_names) if model_names else MODEL_NAMES
     data = joblib.load(DATA_DIR / "preprocessed_data.pkl")
     X_train, X_test = data["X_train"], data["X_test"]
     y_train, y_test = data["y_train"], data["y_test"]
@@ -64,13 +76,13 @@ def quick_train_models():
     print(f"Train: {X_train.shape}  Test: {X_test.shape}  Seed: {SEED}")
 
     models = {}
-    for i, name in enumerate(MODEL_NAMES, 1):
+    for i, name in enumerate(names, 1):
         display = {
             "logistic_regression": "Logistic Regression",
             "lightgbm": "LightGBM",
             "tabnet": "TabNet",
         }[name]
-        print(f"\n[{i}/{len(MODEL_NAMES)}] Training {display} ...")
+        print(f"\n[{i}/{len(names)}] Training {display} ...")
         model = make_model(name)
         fit_model(model, X_train, y_train)
         models[name] = model
@@ -108,6 +120,19 @@ def quick_train_models():
     joblib.dump({"X_test": X_test, "y_test": y_test}, RESULTS_DIR / "test_data.pkl")
 
     print("Saved models + artefacts.\n")
+
+    if log_to_mlflow:
+        from src.mlflow_utils import log_model_run
+
+        for name in models:
+            run_id = log_model_run(
+                model_name=name,
+                metrics=legacy_results[name],
+                artifact_path=MODELS_DIR / f"{name}.pkl",
+                dataset_size=len(X_train) + len(X_test),
+            )
+            print(f"  [mlflow] {name} -> run {run_id[:8]}")
+
     return models, legacy_results, X_test, y_test
 
 

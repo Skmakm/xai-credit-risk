@@ -46,8 +46,12 @@ def generate_drift_report(
     out_path: Path = REPORTS_DIR / "drift_report.html",
 ) -> Path:
     """Run the Evidently DataDrift preset and persist an HTML report."""
-    from evidently.metric_preset import DataDriftPreset
-    from evidently.report import Report
+    try:  # evidently >= 0.7 keeps the classic API under evidently.legacy
+        from evidently.legacy.metric_preset import DataDriftPreset
+        from evidently.legacy.report import Report
+    except ImportError:  # evidently < 0.7
+        from evidently.metric_preset import DataDriftPreset
+        from evidently.report import Report
 
     report = Report(metrics=[DataDriftPreset()])
     report.run(reference_data=reference, current_data=current)
