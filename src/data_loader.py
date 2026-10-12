@@ -7,6 +7,8 @@ import pandas as pd
 import seaborn as sns
 from sklearn.datasets import fetch_openml
 
+from src.schema import validate_dataframe
+
 warnings.filterwarnings("ignore")
 
 # --------------------------------------------------
@@ -36,6 +38,10 @@ class CreditRiskDataLoader:
 
         self.data = X.copy()
         self.data["default"] = y.astype(int)
+
+        # Pipeline boundary: enforce the dataset contract before any
+        # downstream stage touches the data.
+        validate_dataframe(self.data)
 
         self.target_column = "default"
         self.feature_columns = [c for c in X.columns if c != "default"]
