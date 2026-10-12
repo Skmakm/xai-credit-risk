@@ -8,12 +8,12 @@ and divided by model complexity.  Plots the trade-off curve.
 
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
 import joblib
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-from src.config import RESULTS_DIR, FIGURES_DIR, MODEL_NAMES
+from src.config import FIGURES_DIR, RESULTS_DIR
 
 
 class XAIAnalysis:
@@ -35,7 +35,9 @@ class XAIAnalysis:
     def calculate_interpretability_scores(self) -> dict:
         """Per-model interpretability from SHAP consistency and LIME."""
         complexity_map = {
-            "logistic_regression": 1.0, "lightgbm": 2.0, "tabnet": 3.0,
+            "logistic_regression": 1.0,
+            "lightgbm": 2.0,
+            "tabnet": 3.0,
         }
         scores: dict = {}
         for name in self.model_results:
@@ -45,10 +47,19 @@ class XAIAnalysis:
                 sv = np.array(self.shap_results[name]["shap_values"])
                 shap_score = float(np.clip(1 - np.std(np.abs(sv)), 0, 1))
             if name in self.lime_results:
-                lime_score = float(np.clip(np.mean([
-                    e["feature_contributions"]["abs_contribution"].mean()
-                    for e in self.lime_results[name]
-                ]) / 10, 0, 1))
+                lime_score = float(
+                    np.clip(
+                        np.mean(
+                            [
+                                e["feature_contributions"]["abs_contribution"].mean()
+                                for e in self.lime_results[name]
+                            ]
+                        )
+                        / 10,
+                        0,
+                        1,
+                    )
+                )
             c = complexity_map.get(name, 2.0)
             scores[name] = {
                 "overall_interpretability": (shap_score * 0.6 + lime_score * 0.4) / c,
@@ -63,12 +74,14 @@ class XAIAnalysis:
         scores = self.calculate_interpretability_scores()
         rows = []
         for m in self.model_results:
-            rows.append({
-                "model": m,
-                "accuracy": self.model_results[m]["accuracy"],
-                "roc_auc": self.model_results[m]["roc_auc"],
-                "interpretability": scores[m]["overall_interpretability"],
-            })
+            rows.append(
+                {
+                    "model": m,
+                    "accuracy": self.model_results[m]["accuracy"],
+                    "roc_auc": self.model_results[m]["roc_auc"],
+                    "interpretability": scores[m]["overall_interpretability"],
+                }
+            )
         df = pd.DataFrame(rows)
 
         plt.figure(figsize=(8, 6))
@@ -95,8 +108,9 @@ def main():
     analysis = XAIAnalysis()
     analysis.load_results()
     analysis.create_accuracy_vs_interpretability_plot()
-    joblib.dump(analysis.calculate_interpretability_scores(),
-                RESULTS_DIR / "final_analysis.pkl")
+    joblib.dump(
+        analysis.calculate_interpretability_scores(), RESULTS_DIR / "final_analysis.pkl"
+    )
     print("Final analysis saved.")
     return analysis
 

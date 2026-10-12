@@ -7,7 +7,6 @@ place.
 """
 
 from pathlib import Path
-from sklearn.preprocessing import StandardScaler
 
 # ── Paths ────────────────────────────────────────────────────────────
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
@@ -26,7 +25,11 @@ N_SPLITS: int = 5
 
 # ── Evaluation ───────────────────────────────────────────────────────
 METRICS: tuple[str, ...] = (
-    "Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC",
+    "Accuracy",
+    "Precision",
+    "Recall",
+    "F1-Score",
+    "ROC-AUC",
 )
 
 # ── Model hyper-parameters (shared by training + CV) ─────────────────
@@ -70,8 +73,13 @@ DIR_THRESHOLD: float = 0.80
 
 GENDER_MAP: dict[int, str] = {1: "Male", 2: "Female"}
 EDUCATION_MAP: dict[int, str] = {
-    1: "Grad School", 2: "University", 3: "High School",
-    4: "Other", 5: "Other", 6: "Other", 0: "Other",
+    1: "Grad School",
+    2: "University",
+    3: "High School",
+    4: "Other",
+    5: "Other",
+    6: "Other",
+    0: "Other",
 }
 SENSITIVE_FEATURES: dict[str, dict] = {
     "x2": GENDER_MAP,

@@ -6,29 +6,28 @@ here exactly once.
 
 from __future__ import annotations
 
+import joblib
+import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import shap
-import joblib
-from pathlib import Path
+from pytorch_tabnet.tab_model import TabNetClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
-import lightgbm as lgb
-from pytorch_tabnet.tab_model import TabNetClassifier
 
 from src.config import (
     DATA_DIR,
-    SEED,
-    TEST_SIZE,
-    LR_PARAMS,
     LGBM_PARAMS,
-    TABNET_PARAMS,
-    TABNET_FIT_PARAMS,
+    LR_PARAMS,
+    SEED,
     SHAP_BACKGROUND_SAMPLES,
+    TABNET_FIT_PARAMS,
+    TABNET_PARAMS,
+    TEST_SIZE,
 )
 
-
 # ── Model factory (single definition used by training + CV) ──────────
+
 
 def make_model(name: str):
     """Return an un-fitted model instance for the given architecture slug.
@@ -56,7 +55,8 @@ def fit_model(model, X: pd.DataFrame, y: pd.Series) -> None:
     cls = type(model).__name__.lower()
     if "tabnet" in cls:
         model.fit(
-            X.values, y.values.astype(int),
+            X.values,
+            y.values.astype(int),
             **TABNET_FIT_PARAMS,
         )
     else:
@@ -64,6 +64,7 @@ def fit_model(model, X: pd.DataFrame, y: pd.Series) -> None:
 
 
 # ── Prediction helper (used by evaluate, CV, fairness) ───────────────
+
 
 def predict(model, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(y_pred, y_proba_class1)`` for any supported model.
@@ -82,6 +83,7 @@ def predict(model, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 
 # ── SHAP explainer factory (used by shap_explainer + shap_fairness) ──
+
 
 def create_explainer(model, X_train: pd.DataFrame):
     """Return a model-appropriate SHAP explainer.
@@ -124,6 +126,7 @@ def compute_shap_values(
 
 # ── Raw-data loader (used by fairness_audit + shap_fairness) ─────────
 
+
 def load_raw_test_split() -> tuple[pd.DataFrame, pd.Series]:
     """Reproduce the exact train/test split on raw (unscaled) data.
 
@@ -141,7 +144,11 @@ def load_raw_test_split() -> tuple[pd.DataFrame, pd.Series]:
     y = data["default"]
 
     _, X_test_raw, _, y_test_raw = train_test_split(
-        X, y, test_size=TEST_SIZE, random_state=SEED, stratify=y,
+        X,
+        y,
+        test_size=TEST_SIZE,
+        random_state=SEED,
+        stratify=y,
     )
     return X_test_raw, y_test_raw
 

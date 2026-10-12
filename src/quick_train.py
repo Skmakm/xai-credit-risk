@@ -7,21 +7,25 @@ cross-validation stay in sync.
 
 from __future__ import annotations
 
-import pandas as pd
-import numpy as np
 import joblib
+import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
     roc_auc_score,
 )
 
 from src.config import (
-    DATA_DIR, MODELS_DIR, RESULTS_DIR, SEED, METRICS, MODEL_NAMES,
+    DATA_DIR,
+    METRICS,
+    MODEL_NAMES,
+    MODELS_DIR,
+    RESULTS_DIR,
+    SEED,
 )
-from src.utils import make_model, fit_model, predict
+from src.utils import fit_model, make_model, predict
 
 
 def evaluate_model(
@@ -59,9 +63,11 @@ def quick_train_models():
 
     models = {}
     for i, name in enumerate(MODEL_NAMES, 1):
-        display = {"logistic_regression": "Logistic Regression",
-                    "lightgbm": "LightGBM",
-                    "tabnet": "TabNet"}[name]
+        display = {
+            "logistic_regression": "Logistic Regression",
+            "lightgbm": "LightGBM",
+            "tabnet": "TabNet",
+        }[name]
         print(f"\n[{i}/{len(MODEL_NAMES)}] Training {display} ...")
         model = make_model(name)
         fit_model(model, X_train, y_train)
@@ -97,8 +103,7 @@ def quick_train_models():
         joblib.dump(model, MODELS_DIR / f"{name}.pkl")
 
     joblib.dump(legacy_results, RESULTS_DIR / "quick_results.pkl")
-    joblib.dump({"X_test": X_test, "y_test": y_test},
-                RESULTS_DIR / "test_data.pkl")
+    joblib.dump({"X_test": X_test, "y_test": y_test}, RESULTS_DIR / "test_data.pkl")
 
     print("Saved models + artefacts.\n")
     return models, legacy_results, X_test, y_test

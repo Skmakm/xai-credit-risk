@@ -1,10 +1,11 @@
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
-from pathlib import Path
-from sklearn.datasets import fetch_openml
 import warnings
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import seaborn as sns
+from sklearn.datasets import fetch_openml
+
 warnings.filterwarnings("ignore")
 
 # --------------------------------------------------
@@ -16,7 +17,6 @@ FIGURES_DIR.mkdir(exist_ok=True)
 
 
 class CreditRiskDataLoader:
-
     def __init__(self):
         self.data = None
         self.target_column = None
@@ -30,10 +30,7 @@ class CreditRiskDataLoader:
         print("Loading UCI Credit Card Default dataset...")
 
         X, y = fetch_openml(
-            "default-of-credit-card-clients",
-            version=1,
-            as_frame=True,
-            return_X_y=True
+            "default-of-credit-card-clients", version=1, as_frame=True, return_X_y=True
         )
 
         self.data = X.copy()
@@ -44,20 +41,17 @@ class CreditRiskDataLoader:
 
         print("Dataset loaded successfully!")
         print("Shape:", self.data.shape)
-        print("Target distribution:",
-              self.data[self.target_column].value_counts().to_dict())
+        print(
+            "Target distribution:",
+            self.data[self.target_column].value_counts().to_dict(),
+        )
 
         return self.data
 
     def load_german_credit(self):
         print("Loading German Credit dataset...")
 
-        X, y = fetch_openml(
-            "german-credit",
-            version=1,
-            as_frame=True,
-            return_X_y=True
-        )
+        X, y = fetch_openml("german-credit", version=1, as_frame=True, return_X_y=True)
 
         self.data = X.copy()
         self.data["credit_risk"] = (y == "2").astype(int)
@@ -79,9 +73,9 @@ class CreditRiskDataLoader:
         if self.data is None:
             raise ValueError("No data loaded.")
 
-        print("\n" + "="*50)
+        print("\n" + "=" * 50)
         print("DATA EXPLORATION REPORT")
-        print("="*50)
+        print("=" * 50)
 
         print("Shape:", self.data.shape)
         print("Target:", self.target_column)
@@ -100,7 +94,7 @@ class CreditRiskDataLoader:
         return {
             "shape": self.data.shape,
             "numerical": numerical_cols,
-            "categorical": categorical_cols
+            "categorical": categorical_cols,
         }
 
     # --------------------------------------------------
@@ -118,33 +112,26 @@ class CreditRiskDataLoader:
 
         # Target pie
         counts = self.data[self.target_column].value_counts()
-        axes[0,0].pie(counts.values, labels=counts.index, autopct="%1.1f%%")
-        axes[0,0].set_title("Target Distribution")
+        axes[0, 0].pie(counts.values, labels=counts.index, autopct="%1.1f%%")
+        axes[0, 0].set_title("Target Distribution")
 
         # Correlation
         if numerical_cols:
             sns.heatmap(
-                self.data[numerical_cols].corr(),
-                cmap="coolwarm",
-                ax=axes[0,1]
+                self.data[numerical_cols].corr(), cmap="coolwarm", ax=axes[0, 1]
             )
-            axes[0,1].set_title("Correlation Matrix")
+            axes[0, 1].set_title("Correlation Matrix")
 
         # KDE
         if numerical_cols:
             f = numerical_cols[0]
-            sns.kdeplot(
-                data=self.data,
-                x=f,
-                hue=self.target_column,
-                ax=axes[1,0]
-            )
-            axes[1,0].set_title("Feature Distribution")
+            sns.kdeplot(data=self.data, x=f, hue=self.target_column, ax=axes[1, 0])
+            axes[1, 0].set_title("Feature Distribution")
 
         # Missing
         missing = self.data.isnull().sum()
-        axes[1,1].bar(range(len(missing)), missing.values)
-        axes[1,1].set_title("Missing Values")
+        axes[1, 1].bar(range(len(missing)), missing.values)
+        axes[1, 1].set_title("Missing Values")
 
         plt.tight_layout()
 
@@ -166,7 +153,7 @@ class CreditRiskDataLoader:
         return {
             "shape": self.data.shape,
             "target": self.target_column,
-            "features": len(self.feature_columns)
+            "features": len(self.feature_columns),
         }
 
 

@@ -8,17 +8,22 @@ using the appropriate SHAP backend.  All artefacts go to
 
 from __future__ import annotations
 
-import numpy as np
-import shap
 import joblib
 import matplotlib.pyplot as plt
+import numpy as np
+import shap
 
 from src.config import (
-    MODELS_DIR, RESULTS_DIR, SHAP_DIR,
-    MODEL_NAMES, SHAP_GLOBAL_SAMPLES,
+    MODEL_NAMES,
+    MODELS_DIR,
+    RESULTS_DIR,
+    SHAP_DIR,
+    SHAP_GLOBAL_SAMPLES,
 )
 from src.utils import (
-    create_explainer, compute_shap_values, load_preprocessed,
+    compute_shap_values,
+    create_explainer,
+    load_preprocessed,
 )
 
 
@@ -46,7 +51,8 @@ def explain_model(
     explainer = create_explainer(model, X_train)
 
     X_sampled = X_test.sample(
-        n=min(SHAP_GLOBAL_SAMPLES, len(X_test)), random_state=42,
+        n=min(SHAP_GLOBAL_SAMPLES, len(X_test)),
+        random_state=42,
     )
     shap_values = compute_shap_values(explainer, X_sampled, model)
 
@@ -74,7 +80,9 @@ def explain_model(
     single_row = X_test.iloc[sample_index]
     sv_single = np.asarray(
         compute_shap_values(
-            explainer, X_test.iloc[[sample_index]], model,
+            explainer,
+            X_test.iloc[[sample_index]],
+            model,
         )
     ).flatten()
 
@@ -87,8 +95,7 @@ def explain_model(
     if isinstance(base_val, (list, np.ndarray)):
         base_val = float(np.asarray(base_val).flatten()[1])
 
-    shap.force_plot(base_val, sv_single, single_row, matplotlib=True,
-                    show=False)
+    shap.force_plot(base_val, sv_single, single_row, matplotlib=True, show=False)
     force_path = SHAP_DIR / f"{model_name}_force_idx{sample_index}.png"
     plt.savefig(force_path, dpi=300, bbox_inches="tight")
     plt.close("all")
@@ -116,8 +123,7 @@ def main():
     for name in MODEL_NAMES:
         print(f"\n>> {name}")
         model = joblib.load(MODELS_DIR / f"{name}.pkl")
-        result = explain_model(model, X_train, X_test,
-                               model_name=name, sample_index=0)
+        result = explain_model(model, X_train, X_test, model_name=name, sample_index=0)
         shap_results[name] = {
             "shap_values": result["shap_values"],
             "feature_names": result["feature_names"],

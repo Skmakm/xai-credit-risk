@@ -11,21 +11,22 @@ This executes all stages from data loading through fairness analysis.
 from __future__ import annotations
 
 import joblib
-from pathlib import Path
-
+from src.analysis import main as analysis_main
 from src.config import (
-    BASE_DIR, DATA_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR,
+    DATA_DIR,
+    FIGURES_DIR,
+    MODELS_DIR,
+    RESULTS_DIR,
 )
+from src.cross_validation import main as cv_main
 from src.data_loader import CreditRiskDataLoader
+from src.fairness_audit import main as fairness_main
+from src.generate_images import main as images_main
+from src.lime_explainer import main as lime_main
+from src.model_comparison import main as comparison_main
 from src.preprocessor import CreditRiskPreprocessor
 from src.quick_train import quick_train_models
-from src.cross_validation import main as cv_main
-from src.model_comparison import main as comparison_main
 from src.shap_explainer import main as shap_main
-from src.lime_explainer import main as lime_main
-from src.analysis import main as analysis_main
-from src.generate_images import main as images_main
-from src.fairness_audit import main as fairness_main
 from src.shap_fairness import main as shap_fairness_main
 
 for d in [DATA_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR]:
@@ -53,11 +54,15 @@ def main() -> None:
     preprocessor.feature_columns = [c for c in data.columns if c != "default"]
 
     X_train, X_test, y_train, y_test = preprocessor.split_data_transformed(
-        data, test_size=0.2, random_state=42,
+        data,
+        test_size=0.2,
+        random_state=42,
     )
     preprocessed_data = {
-        "X_train": X_train, "X_test": X_test,
-        "y_train": y_train, "y_test": y_test,
+        "X_train": X_train,
+        "X_test": X_test,
+        "y_train": y_train,
+        "y_test": y_test,
         "feature_names": X_train.columns.tolist(),
     }
     joblib.dump(preprocessed_data, DATA_DIR / "preprocessed_data.pkl")

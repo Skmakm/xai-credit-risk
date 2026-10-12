@@ -2,14 +2,16 @@
 Data Preprocessing and Feature Engineering Pipeline — Cross-platform fixed
 """
 
-import pandas as pd
-import numpy as np
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler, RobustScaler, MinMaxScaler
-from sklearn.compose import ColumnTransformer
-from pathlib import Path
-import joblib
 import warnings
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import MinMaxScaler, RobustScaler, StandardScaler
+
 warnings.filterwarnings("ignore")
 
 # --------------------------------------------------
@@ -24,8 +26,8 @@ DATA_DIR.mkdir(exist_ok=True)
 # PREPROCESSOR
 # ==================================================
 
-class CreditRiskPreprocessor:
 
+class CreditRiskPreprocessor:
     def __init__(self, scaler_type="standard"):
         self.scaler_type = scaler_type
         self.preprocessor = None
@@ -38,22 +40,23 @@ class CreditRiskPreprocessor:
         return {
             "standard": StandardScaler(),
             "robust": RobustScaler(),
-            "minmax": MinMaxScaler()
+            "minmax": MinMaxScaler(),
         }.get(self.scaler_type, StandardScaler())
 
     # --------------------------------------------------
 
     def fit(self, X):
 
-        self.numerical_features = X.select_dtypes(
-            include=[np.number]).columns.tolist()
+        self.numerical_features = X.select_dtypes(include=[np.number]).columns.tolist()
 
         self.categorical_features = X.select_dtypes(
-            include=["object", "category"]).columns.tolist()
+            include=["object", "category"]
+        ).columns.tolist()
 
-        transformer = ColumnTransformer([
-            ("num", self._get_scaler(), self.numerical_features)
-        ], remainder="passthrough")
+        transformer = ColumnTransformer(
+            [("num", self._get_scaler(), self.numerical_features)],
+            remainder="passthrough",
+        )
 
         self.preprocessor = transformer.fit(X)
 
@@ -76,10 +79,7 @@ class CreditRiskPreprocessor:
         y = data[self.target_column]
 
         X_train, X_test, y_train, y_test = train_test_split(
-            X, y,
-            test_size=test_size,
-            stratify=y,
-            random_state=random_state
+            X, y, test_size=test_size, stratify=y, random_state=random_state
         )
 
         print("Data split completed:")
@@ -89,13 +89,7 @@ class CreditRiskPreprocessor:
         # ✅ Fit ONLY on train (no leakage)
         self.fit(X_train)
 
-        return (
-            self.transform(X_train),
-            self.transform(X_test),
-            y_train,
-            y_test
-        )
-
+        return (self.transform(X_train), self.transform(X_test), y_train, y_test)
 
 
 def main():
@@ -114,7 +108,7 @@ def main():
         "X_train": X_train,
         "X_test": X_test,
         "y_train": y_train,
-        "y_test": y_test
+        "y_test": y_test,
     }
 
     joblib.dump(bundle, DATA_DIR / "preprocessed_data.pkl")

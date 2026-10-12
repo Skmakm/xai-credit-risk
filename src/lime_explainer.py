@@ -7,17 +7,22 @@ feature-contribution rules and threshold conditions.
 
 from __future__ import annotations
 
+import joblib
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 from lime.lime_tabular import LimeTabularExplainer
-import joblib
 
 from src.config import (
-    MODELS_DIR, RESULTS_DIR, FIGURES_DIR,
-    MODEL_NAMES, LIME_NUM_FEATURES, LIME_NUM_SAMPLES, LIME_INSTANCES,
+    FIGURES_DIR,
+    LIME_INSTANCES,
+    LIME_NUM_FEATURES,
+    LIME_NUM_SAMPLES,
+    MODEL_NAMES,
+    MODELS_DIR,
+    RESULTS_DIR,
 )
-from src.utils import predict, load_preprocessed
+from src.utils import load_preprocessed
 
 FIGURES_DIR.mkdir(exist_ok=True)
 
@@ -25,8 +30,9 @@ FIGURES_DIR.mkdir(exist_ok=True)
 class LIMEExplainer:
     """Wrapper around ``LimeTabularExplainer`` for a single model."""
 
-    def __init__(self, model, X_train: pd.DataFrame,
-                 feature_names: list[str] | None = None):
+    def __init__(
+        self, model, X_train: pd.DataFrame, feature_names: list[str] | None = None
+    ):
         self.model = model
         self.feature_names = feature_names or X_train.columns.tolist()
         self.explainer = LimeTabularExplainer(
@@ -67,12 +73,12 @@ class LIMEExplainer:
     def contributions_df(self, exp_result: dict) -> pd.DataFrame:
         """Return a sorted DataFrame of feature contributions."""
         rows = [
-            {"feature": feat, "contribution": val,
-             "abs_contribution": abs(val)}
+            {"feature": feat, "contribution": val, "abs_contribution": abs(val)}
             for feat, val in exp_result["explanation"].as_list()
         ]
         return pd.DataFrame(rows).sort_values(
-            "abs_contribution", ascending=False,
+            "abs_contribution",
+            ascending=False,
         )
 
 
@@ -96,10 +102,12 @@ def main():
         for i in range(LIME_INSTANCES):
             exp = explainer.explain_instance(X_test.iloc[i].values)
             explainer.plot(exp, f"lime_{name}_{i}.png")
-            results.append({
-                "predicted_class": exp["predicted_class"],
-                "feature_contributions": explainer.contributions_df(exp),
-            })
+            results.append(
+                {
+                    "predicted_class": exp["predicted_class"],
+                    "feature_contributions": explainer.contributions_df(exp),
+                }
+            )
         lime_results[name] = results
 
     joblib.dump(lime_results, RESULTS_DIR / "lime_results.pkl")

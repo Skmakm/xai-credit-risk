@@ -16,19 +16,27 @@ outputs/fairness/shap_fairness_*.png  grouped bar visualisations
 
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
 import joblib
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 from src.config import (
-    MODELS_DIR, RESULTS_DIR, FAIRNESS_DIR,
-    MODEL_NAMES, SENSITIVE_FEATURES, BIAS_THRESHOLD,
+    BIAS_THRESHOLD,
+    FAIRNESS_DIR,
+    MODEL_NAMES,
+    MODELS_DIR,
+    RESULTS_DIR,
+    SENSITIVE_FEATURES,
     SHAP_FAIRNESS_SAMPLES,
 )
 from src.utils import (
-    create_explainer, compute_shap_values, predict,
-    load_preprocessed, load_raw_test_split, align_indices,
+    align_indices,
+    compute_shap_values,
+    create_explainer,
+    load_preprocessed,
+    load_raw_test_split,
+    predict,
 )
 
 FAIRNESS_DIR.mkdir(parents=True, exist_ok=True)
@@ -78,17 +86,17 @@ def fairness_analysis(
             positions = [pos_map[i] for i in idx]
             grp_shap = shap_values[positions]
             for j, feat in enumerate(feature_names):
-                report_rows.append({
-                    "Sensitive Feature": sens_col,
-                    "Group": grp_name,
-                    "Feature": feat,
-                    "Mean SHAP": float(np.mean(grp_shap[:, j])),
-                    "Mean |SHAP|": float(np.mean(np.abs(grp_shap[:, j]))),
-                    "Mean Prediction": float(
-                        np.mean(y_proba[positions])
-                    ),
-                    "N": len(idx),
-                })
+                report_rows.append(
+                    {
+                        "Sensitive Feature": sens_col,
+                        "Group": grp_name,
+                        "Feature": feat,
+                        "Mean SHAP": float(np.mean(grp_shap[:, j])),
+                        "Mean |SHAP|": float(np.mean(np.abs(grp_shap[:, j]))),
+                        "Mean Prediction": float(np.mean(y_proba[positions])),
+                        "N": len(idx),
+                    }
+                )
 
     report_df = pd.DataFrame(report_rows)
 
@@ -114,24 +122,28 @@ def fairness_analysis(
                 oth_pred = oth_row["Mean Prediction"].values[0]
                 is_sensitive = feat == sens_col
                 flag = (
-                    "DIRECT_BIAS" if is_sensitive and abs(gap) >= BIAS_THRESHOLD
-                    else "PROXY_BIAS" if not is_sensitive and abs(gap) >= BIAS_THRESHOLD
+                    "DIRECT_BIAS"
+                    if is_sensitive and abs(gap) >= BIAS_THRESHOLD
+                    else "PROXY_BIAS"
+                    if not is_sensitive and abs(gap) >= BIAS_THRESHOLD
                     else "OK"
                 )
-                summary_rows.append({
-                    "Sensitive Feature": sens_col,
-                    "Group A": ref_group,
-                    "Group B": other,
-                    "Feature": feat,
-                    "Mean SHAP (A)": round(ref_shap, 4),
-                    "Mean SHAP (B)": round(oth_shap, 4),
-                    "Gap (B - A)": round(gap, 4),
-                    "Abs Gap": round(abs(gap), 4),
-                    "Pred Prob (A)": round(ref_pred, 4),
-                    "Pred Prob (B)": round(oth_pred, 4),
-                    "Pred Gap": round(oth_pred - ref_pred, 4),
-                    "Flag": flag,
-                })
+                summary_rows.append(
+                    {
+                        "Sensitive Feature": sens_col,
+                        "Group A": ref_group,
+                        "Group B": other,
+                        "Feature": feat,
+                        "Mean SHAP (A)": round(ref_shap, 4),
+                        "Mean SHAP (B)": round(oth_shap, 4),
+                        "Gap (B - A)": round(gap, 4),
+                        "Abs Gap": round(abs(gap), 4),
+                        "Pred Prob (A)": round(ref_pred, 4),
+                        "Pred Prob (B)": round(oth_pred, 4),
+                        "Pred Gap": round(oth_pred - ref_pred, 4),
+                        "Flag": flag,
+                    }
+                )
 
     return report_df, pd.DataFrame(summary_rows)
 
@@ -156,16 +168,19 @@ def plot_shap_fairness(
 
         for gi, grp in enumerate(groups):
             grp_data = plot_data[plot_data["Group"] == grp]
-            vals = [grp_data[grp_data["Feature"] == f]["Mean SHAP"].values[0]
-                    for f in top_feats]
+            vals = [
+                grp_data[grp_data["Feature"] == f]["Mean SHAP"].values[0]
+                for f in top_feats
+            ]
             offset = (gi - n_groups / 2 + 0.5) * bar_width
             ax.bar(x + offset, vals, bar_width, label=grp, alpha=0.85)
 
         ax.set_xticks(x)
         ax.set_xticklabels(top_feats, rotation=45, ha="right")
         ax.set_ylabel("Mean SHAP Value")
-        ax.set_title(f"SHAP Fairness: {model_name} | {sens_col}\n"
-                     f"(Top 10 Features by Group)")
+        ax.set_title(
+            f"SHAP Fairness: {model_name} | {sens_col}\n(Top 10 Features by Group)"
+        )
         ax.legend(title="Group")
         ax.axhline(y=0, color="black", linewidth=0.5)
         ax.grid(axis="y", alpha=0.3)
@@ -190,7 +205,9 @@ def run_shap_fairness():
         print(f"\n  >> {name}")
         model = joblib.load(MODELS_DIR / f"{name}.pkl")
         report_df, summary_df = fairness_analysis(
-            model, X_test, SENSITIVE_FEATURES,
+            model,
+            X_test,
+            SENSITIVE_FEATURES,
         )
         report_df.insert(0, "Model", name)
         summary_df.insert(0, "Model", name)
@@ -219,16 +236,16 @@ def run_shap_fairness():
             groups_in = sorted(
                 set(sens_sub["Group A"].tolist() + sens_sub["Group B"].tolist())
             )
-            print(f"\n  {name} | {sens_col} "
-                  f"({' vs '.join(groups_in)})")
+            print(f"\n  {name} | {sens_col} ({' vs '.join(groups_in)})")
             if flagged.empty:
-                print(f"    No bias detected "
-                      f"(all gaps < {BIAS_THRESHOLD:.3f})")
+                print(f"    No bias detected (all gaps < {BIAS_THRESHOLD:.3f})")
             else:
                 for _, r in flagged.iterrows():
-                    print(f"    {r['Flag']:<14} {r['Feature']:<6} "
-                          f"gap={r['Gap (B - A)']:+.4f} "
-                          f"pred_gap={r['Pred Gap']:+.4f}")
+                    print(
+                        f"    {r['Flag']:<14} {r['Feature']:<6} "
+                        f"gap={r['Gap (B - A)']:+.4f} "
+                        f"pred_gap={r['Pred Gap']:+.4f}"
+                    )
 
     return full_report, full_summary
 
