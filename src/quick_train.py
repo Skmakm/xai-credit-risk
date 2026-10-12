@@ -7,6 +7,8 @@ cross-validation stay in sync.
 
 from __future__ import annotations
 
+from typing import Any
+
 import joblib
 import pandas as pd
 from sklearn.metrics import (
@@ -81,7 +83,7 @@ def quick_train_models():
     rows: list[dict] = []
     legacy_results: dict = {}
     for name, model in models.items():
-        metrics = evaluate_model(model, X_test, y_test)
+        metrics: dict[str, Any] = evaluate_model(model, X_test, y_test)
         metrics["Model"] = name
         rows.append(metrics)
         legacy_results[name] = {

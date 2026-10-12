@@ -3,6 +3,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from sklearn.datasets import fetch_openml
 
@@ -17,16 +18,16 @@ FIGURES_DIR.mkdir(exist_ok=True)
 
 
 class CreditRiskDataLoader:
-    def __init__(self):
-        self.data = None
-        self.target_column = None
-        self.feature_columns = None
+    def __init__(self) -> None:
+        self.data: pd.DataFrame | None = None
+        self.target_column: str | None = None
+        self.feature_columns: list[str] | None = None
 
     # --------------------------------------------------
     # DATASETS
     # --------------------------------------------------
 
-    def load_uci_credit_card(self):
+    def load_uci_credit_card(self) -> pd.DataFrame:
         print("Loading UCI Credit Card Default dataset...")
 
         X, y = fetch_openml(
@@ -48,7 +49,7 @@ class CreditRiskDataLoader:
 
         return self.data
 
-    def load_german_credit(self):
+    def load_german_credit(self) -> pd.DataFrame:
         print("Loading German Credit dataset...")
 
         X, y = fetch_openml("german-credit", version=1, as_frame=True, return_X_y=True)
@@ -68,7 +69,7 @@ class CreditRiskDataLoader:
     # EXPLORATION
     # --------------------------------------------------
 
-    def explore_data(self, save_plots=True):
+    def explore_data(self, save_plots: bool = True) -> dict:
 
         if self.data is None:
             raise ValueError("No data loaded.")
@@ -101,7 +102,12 @@ class CreditRiskDataLoader:
     # PLOTS
     # --------------------------------------------------
 
-    def _generate_exploration_plots(self, numerical_cols, categorical_cols):
+    def _generate_exploration_plots(
+        self, numerical_cols: list[str], categorical_cols: list[str]
+    ) -> None:
+
+        if self.data is None:
+            raise ValueError("No data loaded.")
 
         print("Generating exploration plots...")
 
@@ -145,9 +151,9 @@ class CreditRiskDataLoader:
     # SUMMARY
     # --------------------------------------------------
 
-    def get_data_summary(self):
+    def get_data_summary(self) -> dict:
 
-        if self.data is None:
+        if self.data is None or self.feature_columns is None:
             return {}
 
         return {
@@ -157,7 +163,7 @@ class CreditRiskDataLoader:
         }
 
 
-def main():
+def main() -> tuple[CreditRiskDataLoader, pd.DataFrame]:
     loader = CreditRiskDataLoader()
     data = loader.load_uci_credit_card()
     loader.explore_data()

@@ -20,9 +20,9 @@ class XAIAnalysis:
     """Compute and visualise accuracy-interpretability trade-offs."""
 
     def __init__(self):
-        self.model_results: dict | None = None
-        self.shap_results: dict | None = None
-        self.lime_results: dict | None = None
+        self.model_results: dict = {}
+        self.shap_results: dict = {}
+        self.lime_results: dict = {}
 
     def load_results(self) -> tuple:
         """Load persisted SHAP, LIME, and evaluation results."""

@@ -28,15 +28,15 @@ DATA_DIR.mkdir(exist_ok=True)
 
 
 class CreditRiskPreprocessor:
-    def __init__(self, scaler_type="standard"):
+    def __init__(self, scaler_type: str = "standard") -> None:
         self.scaler_type = scaler_type
-        self.preprocessor = None
-        self.feature_columns = None
-        self.target_column = None
-        self.numerical_features = None
-        self.categorical_features = None
+        self.preprocessor: ColumnTransformer | None = None
+        self.feature_columns: list[str] | None = None
+        self.target_column: str | None = None
+        self.numerical_features: list[str] = []
+        self.categorical_features: list[str] = []
 
-    def _get_scaler(self):
+    def _get_scaler(self) -> object:
         return {
             "standard": StandardScaler(),
             "robust": RobustScaler(),
@@ -45,7 +45,7 @@ class CreditRiskPreprocessor:
 
     # --------------------------------------------------
 
-    def fit(self, X):
+    def fit(self, X: pd.DataFrame) -> None:
 
         self.numerical_features = X.select_dtypes(include=[np.number]).columns.tolist()
 
@@ -62,7 +62,9 @@ class CreditRiskPreprocessor:
 
     # --------------------------------------------------
 
-    def transform(self, X):
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        if self.preprocessor is None:
+            raise RuntimeError("Preprocessor not fitted — call fit() first.")
 
         Xt = self.preprocessor.transform(X)
         cols = self.numerical_features + self.categorical_features
@@ -70,7 +72,12 @@ class CreditRiskPreprocessor:
 
     # --------------------------------------------------
 
-    def split_data_transformed(self, data, test_size=0.2, random_state=42):
+    def split_data_transformed(
+        self,
+        data: pd.DataFrame,
+        test_size: float = 0.2,
+        random_state: int = 42,
+    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
 
         if self.target_column is None:
             raise ValueError("target_column must be set")
@@ -92,7 +99,7 @@ class CreditRiskPreprocessor:
         return (self.transform(X_train), self.transform(X_test), y_train, y_test)
 
 
-def main():
+def main() -> CreditRiskPreprocessor:
 
     from src.data_loader import CreditRiskDataLoader
 

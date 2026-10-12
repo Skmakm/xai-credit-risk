@@ -6,12 +6,13 @@ here exactly once.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
+
 import joblib
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import shap
-from pytorch_tabnet.tab_model import TabNetClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 
@@ -26,10 +27,13 @@ from src.config import (
     TEST_SIZE,
 )
 
+if TYPE_CHECKING:  # torch is an optional extra — never import it at module load
+    pass
+
 # ── Model factory (single definition used by training + CV) ──────────
 
 
-def make_model(name: str):
+def make_model(name: str) -> Any:
     """Return an un-fitted model instance for the given architecture slug.
 
     Parameters
@@ -46,7 +50,11 @@ def make_model(name: str):
     if name == "lightgbm":
         return lgb.LGBMClassifier(**LGBM_PARAMS)
     if name == "tabnet":
-        return TabNetClassifier(**TABNET_PARAMS)
+        from pytorch_tabnet.tab_model import (  # lazy: torch-free installs
+            TabNetClassifier as _TabNetClassifier,
+        )
+
+        return _TabNetClassifier(**TABNET_PARAMS)
     raise ValueError(f"Unknown model: {name}")
 
 
