@@ -11,6 +11,7 @@ report naming every offending row and column.
 
 from __future__ import annotations
 
+import pandas as pd
 import pandera.pandas as pa
 from pandera import Field
 from pandera.typing import DataFrame
@@ -62,6 +63,12 @@ class CreditRiskSchema(pa.DataFrameModel):
         coerce = True
 
 
+class ServingSchema(CreditRiskSchema):
+    """Serving-boundary contract: the 23 features, target optional."""
+
+    default: int = Field(isin=[0, 1], required=False)
+
+
 def validate_dataframe(df: object) -> DataFrame[CreditRiskSchema]:
     """Validate *df* against the dataset contract.
 
@@ -73,9 +80,16 @@ def validate_dataframe(df: object) -> DataFrame[CreditRiskSchema]:
     return CreditRiskSchema.validate(df, lazy=True)
 
 
+def validate_features(df: object) -> pd.DataFrame:
+    """Validate a features-only frame (serving boundary, no target column)."""
+    return ServingSchema.validate(df, lazy=True)
+
+
 __all__ = [
     "CreditRiskSchema",
+    "ServingSchema",
     "validate_dataframe",
+    "validate_features",
     "TARGET_COLUMN",
     "FEATURE_COLUMNS",
 ]

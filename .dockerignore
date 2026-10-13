@@ -1,0 +1,31 @@
+# Build context hygiene — keep the image small and reproducible.
+.git
+.gitignore
+.pre-commit-config.yaml
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+coverage.xml
+
+# Local artefacts are mounted at runtime (docker-compose.yml), never baked in
+data
+models
+mlruns
+
+# Regenerated analysis outputs
+outputs
+figures
+reports
+notebooks
+*.ipynb
+
+# Not needed inside the image
+tests
+Makefile
+LICENSE

@@ -68,6 +68,8 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["B011"]
+# FastAPI's dependency-injection idiom requires Depends() in defaults
+"api/*" = ["B008"]
 
 # ── Mypy: non-strict; science libs are untyped ───────────────────────
 [tool.mypy]

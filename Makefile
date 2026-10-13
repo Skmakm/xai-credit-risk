@@ -46,4 +46,4 @@ docker:
 	docker compose up --build
 
 promote:
-	$(PYTHON) -m src.promote_model $(RUN_ID)
+	$(PYTHON) -m src.mlflow_utils $(RUN_ID)
