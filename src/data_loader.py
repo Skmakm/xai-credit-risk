@@ -1,3 +1,4 @@
+import hashlib
 import warnings
 from pathlib import Path
 
@@ -7,7 +8,8 @@ import pandas as pd
 import seaborn as sns
 from sklearn.datasets import fetch_openml
 
-from src.schema import validate_dataframe
+from src.config import DATA_SNAPSHOT_PATH, DATA_SNAPSHOT_SHA256
+from src.schema import FEATURE_COLUMNS, TARGET_COLUMN, validate_dataframe
 
 warnings.filterwarnings("ignore")
 
@@ -16,7 +18,25 @@ warnings.filterwarnings("ignore")
 # --------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent.parent
 FIGURES_DIR = BASE_DIR / "figures"
-FIGURES_DIR.mkdir(exist_ok=True)
+
+# Pinned, checksummed copy of the dataset (data/raw/). Training, CI and the
+# drift job read this by default so they never depend on a third-party
+# server being up. OpenML is used only for an explicit refresh.
+SNAPSHOT_PATH = DATA_SNAPSHOT_PATH
+SNAPSHOT_SHA256 = DATA_SNAPSHOT_SHA256
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_snapshot(data: pd.DataFrame, path: Path = DATA_SNAPSHOT_PATH) -> str:
+    """Write a byte-reproducible gzip CSV snapshot; return its SHA-256."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data[FEATURE_COLUMNS + [TARGET_COLUMN]].to_csv(
+        path, index=False, compression={"method": "gzip", "mtime": 0}
+    )
+    return file_sha256(path)
 
 
 class CreditRiskDataLoader:
@@ -29,12 +49,39 @@ class CreditRiskDataLoader:
     # DATASETS
     # --------------------------------------------------
 
-    def load_uci_credit_card(self) -> pd.DataFrame:
+    def load_uci_credit_card(self, source: str = "auto") -> pd.DataFrame:
+        """Load the UCI Credit Card Default dataset.
+
+        source:
+            ``"auto"`` (default) uses the pinned snapshot when present, else
+            OpenML; ``"snapshot"`` requires the snapshot; ``"openml"``
+            forces a download (use with ``python -m src.data_loader
+            --refresh-snapshot``).
+        """
         print("Loading UCI Credit Card Default dataset...")
 
-        X, y = fetch_openml(
-            "default-of-credit-card-clients", version=1, as_frame=True, return_X_y=True
+        use_snapshot = source == "snapshot" or (
+            source == "auto" and SNAPSHOT_PATH.exists()
         )
+        if use_snapshot:
+            digest = file_sha256(SNAPSHOT_PATH)
+            if digest != SNAPSHOT_SHA256:
+                raise ValueError(
+                    f"Dataset snapshot checksum mismatch for {SNAPSHOT_PATH}: "
+                    f"expected {SNAPSHOT_SHA256}, got {digest}. Refusing to "
+                    "train on silently changed data."
+                )
+            frame = pd.read_csv(SNAPSHOT_PATH)
+            X, y = frame[FEATURE_COLUMNS], frame[TARGET_COLUMN]
+            print(f"Source: snapshot {SNAPSHOT_PATH.name} (sha256 {digest[:12]})")
+        else:
+            X, y = fetch_openml(
+                "default-of-credit-card-clients",
+                version=1,
+                as_frame=True,
+                return_X_y=True,
+            )
+            print("Source: OpenML")
 
         self.data = X.copy()
         self.data["default"] = y.astype(int)
@@ -147,6 +194,7 @@ class CreditRiskDataLoader:
 
         plt.tight_layout()
 
+        FIGURES_DIR.mkdir(exist_ok=True)
         out = FIGURES_DIR / "data_exploration.png"
         plt.savefig(out, dpi=300, bbox_inches="tight")
         print("Saved:", out)
@@ -170,6 +218,7 @@ class CreditRiskDataLoader:
 
 
 def main() -> tuple[CreditRiskDataLoader, pd.DataFrame]:
+    FIGURES_DIR.mkdir(exist_ok=True)
     loader = CreditRiskDataLoader()
     data = loader.load_uci_credit_card()
     loader.explore_data()
@@ -177,4 +226,11 @@ def main() -> tuple[CreditRiskDataLoader, pd.DataFrame]:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--refresh-snapshot" in sys.argv:
+        fresh = CreditRiskDataLoader().load_uci_credit_card(source="openml")
+        digest = write_snapshot(fresh)
+        print(f"Wrote {DATA_SNAPSHOT_PATH}; set DATA_SNAPSHOT_SHA256 = {digest!r}")
+    else:
+        main()

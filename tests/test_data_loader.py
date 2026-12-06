@@ -9,6 +9,12 @@ from src.data_loader import CreditRiskDataLoader
 from src.schema import TARGET_COLUMN
 
 
+@pytest.fixture(autouse=True)
+def no_snapshot(monkeypatch, tmp_path):
+    """OpenML-path tests: pretend no pinned snapshot exists."""
+    monkeypatch.setattr(dl, "SNAPSHOT_PATH", tmp_path / "absent.csv.gz")
+
+
 @pytest.fixture()
 def mock_openml(monkeypatch, synthetic_frame):
     """Redirect fetch_openml to the synthetic dataset."""
@@ -138,3 +144,35 @@ class TestRawSplitHelpers:
         monkeypatch.setattr(u, "DATA_DIR", tmp_path)
         monkeypatch.setattr(u.joblib, "load", lambda p: preprocessed_bundle)
         assert u.load_preprocessed()["X_train"].shape == (400, 23)
+
+
+class TestSnapshot:
+    def test_snapshot_roundtrip_is_byte_reproducible(
+        self, monkeypatch, tmp_path, synthetic_frame
+    ) -> None:
+        path = tmp_path / "snap.csv.gz"
+        digest = dl.write_snapshot(synthetic_frame, path)
+        assert dl.write_snapshot(synthetic_frame, path) == digest  # mtime=0
+        monkeypatch.setattr(dl, "SNAPSHOT_PATH", path)
+        monkeypatch.setattr(dl, "SNAPSHOT_SHA256", digest)
+        monkeypatch.setattr(dl, "fetch_openml", None)  # must not be called
+        data = CreditRiskDataLoader().load_uci_credit_card()
+        assert data.shape == synthetic_frame.shape
+
+    def test_checksum_mismatch_refuses_to_load(
+        self, monkeypatch, tmp_path, synthetic_frame
+    ) -> None:
+        path = tmp_path / "snap.csv.gz"
+        dl.write_snapshot(synthetic_frame, path)
+        monkeypatch.setattr(dl, "SNAPSHOT_PATH", path)
+        monkeypatch.setattr(dl, "SNAPSHOT_SHA256", "0" * 64)
+        with pytest.raises(ValueError, match="checksum mismatch"):
+            CreditRiskDataLoader().load_uci_credit_card()
+
+
+def test_committed_snapshot_matches_pinned_hash() -> None:
+    from src.config import DATA_SNAPSHOT_PATH, DATA_SNAPSHOT_SHA256
+
+    if not DATA_SNAPSHOT_PATH.exists():
+        pytest.skip("no committed snapshot")
+    assert dl.file_sha256(DATA_SNAPSHOT_PATH) == DATA_SNAPSHOT_SHA256

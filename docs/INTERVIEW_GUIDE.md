@@ -152,7 +152,7 @@ Scoring is CPU-bound and stateless, so it scales horizontally. In order:
 - An opt-in end-to-end integration run.
 
 **Q18. Tell me about a bug you found.**
-The first bundle was pickled from `python -m src.train_serving`, so its class was recorded as `__main__.ServingBundle` and the API couldn't unpickle it. Unit tests passed, because they pickle inside pytest. Only the live smoke test caught it. I fixed it by re-importing under the package name and added a contract test asserting the shipped artefact's class module. Second bug: LightGBM needs `libgomp1`, which slim Python images lack, so the container would crash at import. Now it's installed explicitly and the CI container smoke test covers it.
+The first bundle was pickled from `python -m src.train_serving`, so its class was recorded as `__main__.ServingBundle` and the API couldn't unpickle it. Unit tests passed, because they pickle inside pytest. Only the live smoke test caught it. I fixed it by re-importing under the package name and added a contract test asserting the shipped artefact's class module. Second bug: LightGBM needs `libgomp1`, which slim Python images lack, so the container would crash at import. Now it's installed explicitly and the CI container smoke test covers it. Third, after go-live, OpenML started returning 404 for the dataset file, which broke the drift job and would block retraining on any fresh machine. I pinned a byte-reproducible, SHA-256-verified snapshot in the repo, so the loader refuses silently changed data. I also made the drift job a non-blocking monitoring step, so an external outage can't stop a release.
 
 **Q19. Security?**
 - Optional API key, compared in constant time.

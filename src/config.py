@@ -18,6 +18,12 @@ SHAP_DIR: Path = BASE_DIR / "outputs" / "shap"
 FAIRNESS_DIR: Path = BASE_DIR / "outputs" / "fairness"
 IMAGES_DIR: Path = BASE_DIR / "outputs" / "images"
 
+# ── Data snapshot (pinned copy of OpenML 42477, UCI CC BY 4.0) ───────
+DATA_SNAPSHOT_PATH: Path = DATA_DIR / "raw" / "uci_credit_default.csv.gz"
+DATA_SNAPSHOT_SHA256: str = (
+    "782db856685d6aab4a4306109a2e4c42f3805713b4e00f6498b59534361cfee7"
+)
+
 # ── Reproducibility ──────────────────────────────────────────────────
 SEED: int = 42
 TEST_SIZE: float = 0.20
