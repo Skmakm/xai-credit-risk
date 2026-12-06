@@ -18,8 +18,7 @@ warnings.filterwarnings("ignore")
 # ✅ Cross-platform paths
 # --------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(exist_ok=True)
+DATA_DIR = BASE_DIR / "data"  # created on demand: importing must not write
 
 
 # ==================================================
@@ -118,6 +117,7 @@ def main() -> CreditRiskPreprocessor:
         "y_test": y_test,
     }
 
+    DATA_DIR.mkdir(exist_ok=True)
     joblib.dump(bundle, DATA_DIR / "preprocessed_data.pkl")
     joblib.dump(pre, DATA_DIR / "preprocessor.pkl")
 

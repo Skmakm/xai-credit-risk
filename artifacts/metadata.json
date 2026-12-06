@@ -1,0 +1,74 @@
+{
+  "model_id": "lightgbm-calibrated",
+  "model_version": "lightgbm-calibrated-9bdfecda",
+  "trained_at": "2026-12-06T13:01:26+00:00",
+  "git_sha": "36eb7b1",
+  "seed": 42,
+  "data": {
+    "source": "OpenML default-of-credit-card-clients v1 (UCI)",
+    "rows": {
+      "train": 18000,
+      "validation": 6000,
+      "test": 6000
+    },
+    "default_rate": 0.2212,
+    "train_fingerprint": "9bdfecdafdaaa6ae"
+  },
+  "hyperparameters": {
+    "n_estimators": 200,
+    "random_state": 42,
+    "class_weight": "balanced"
+  },
+  "decision_policy": {
+    "threshold": 0.14,
+    "cost_false_negative": 5.0,
+    "cost_false_positive": 1.0,
+    "validation_expected_cost": 0.5552,
+    "test_expected_cost": 0.5735,
+    "test_expected_cost_at_0.5_uncalibrated": 0.5958
+  },
+  "test_metrics": {
+    "calibrated_at_policy_threshold": {
+      "Accuracy": 0.6505,
+      "Precision": 0.3601,
+      "Recall": 0.7468,
+      "F1-Score": 0.4859,
+      "ROC-AUC": 0.7639,
+      "Brier": 0.1383
+    },
+    "uncalibrated_at_0.5": {
+      "Accuracy": 0.7615,
+      "Precision": 0.4692,
+      "Recall": 0.5961,
+      "F1-Score": 0.5251,
+      "ROC-AUC": 0.7654,
+      "Brier": 0.1696
+    }
+  },
+  "fairness": {
+    "gender": {
+      "approval_rates": {
+        "Female": 0.5531,
+        "Male": 0.5237
+      },
+      "dir": 0.9469,
+      "passes_80pct_rule": true
+    },
+    "education": {
+      "approval_rates": {
+        "Grad School": 0.6258,
+        "High School": 0.4763,
+        "Other": 0.8049,
+        "University": 0.4924
+      },
+      "dir": 0.5918,
+      "passes_80pct_rule": false
+    }
+  },
+  "environment": {
+    "python": "3.11.15",
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.0.6"
+  }
+}

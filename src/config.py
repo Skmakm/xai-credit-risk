@@ -112,5 +112,16 @@ MLFLOW_EXPERIMENT: str = "credit-risk-xai"
 PRODUCTION_MODELS_DIR: Path = MODELS_DIR / "production"
 PROMOTION_F1_THRESHOLD: float = 0.50
 
-# ── Approve/reject threshold (Streamlit app) ─────────────────────────
+# ── Approve/reject threshold (fallback when no serving bundle) ───────
 DECISION_THRESHOLD: float = 0.50
+
+# ── Serving bundle (src/train_serving.py) ────────────────────────────
+ARTIFACTS_DIR: Path = BASE_DIR / "artifacts"
+SERVING_BUNDLE_PATH: Path = ARTIFACTS_DIR / "serving_bundle.joblib"
+SERVING_METADATA_PATH: Path = ARTIFACTS_DIR / "metadata.json"
+VALIDATION_SIZE: float = 0.20  # fraction of the full dataset
+
+# Business cost assumption: a missed default (FN) costs 5x a wrongly
+# declined good customer (FP). Owned by credit risk, not by the model.
+COST_FALSE_NEGATIVE: float = 5.0
+COST_FALSE_POSITIVE: float = 1.0
