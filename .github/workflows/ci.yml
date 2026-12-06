@@ -78,6 +78,8 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: test
     runs-on: ubuntu-latest
+    # Monitoring artefact, not a release gate: never block deploys on it.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -89,7 +91,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install -e ".[train]"
-      - name: Generate Evidently drift report (downloads UCI dataset)
+      - name: Generate Evidently drift report (pinned data snapshot)
         run: python -m src.drift_report
       - name: Upload drift report artefact
         uses: actions/upload-artifact@v4

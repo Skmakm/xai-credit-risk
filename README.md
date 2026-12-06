@@ -10,8 +10,8 @@
 
 | | |
 |:---|:---|
-| **Scoring API** (Swagger UI) | `https://<your-render-service>.onrender.com/docs` (fill in after the first Render deploy; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
-| **Interactive demo** | `https://huggingface.co/spaces/<your-hf-user>/xai-credit-risk` |
+| **Scoring API** (Swagger UI) | **https://xai-credit-risk.onrender.com/docs** |
+| **Interactive demo** | `https://huggingface.co/spaces/<your-hf-user>/xai-credit-risk` (set up per [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
 | **Model card** | [MODEL_CARD.md](MODEL_CARD.md) |
 | **Interview guide** | [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md) |
 
@@ -130,7 +130,7 @@ The FastAPI service loads the serving bundle once at startup, runs a self-test o
 | `/predict` · `/explain` · `/model-info` | | Legacy `x1..x23` contract, kept for compatibility (deprecated) |
 
 ```bash
-curl -s -X POST http://localhost:8000/v1/explain -H "Content-Type: application/json" -d '{
+curl -s -X POST https://xai-credit-risk.onrender.com/v1/explain   # or http://localhost:8000 -H "Content-Type: application/json" -d '{
   "applicant": {
     "credit_limit": 50000, "sex": 1, "education": 2, "marital_status": 2, "age": 28,
     "repay_status_sep": 2, "repay_status_aug": 2, "repay_status_jul": 0,
@@ -182,7 +182,7 @@ The research benchmark picks the model, and `src/train_serving.py` turns it into
 
 | Step | Detail |
 |:---|:---|
-| **Dataset** | UCI Credit Card Default (30,000 instances, 23 features) via OpenML |
+| **Dataset** | UCI Credit Card Default (30,000 instances, 23 features, CC BY 4.0), pinned as `data/raw/uci_credit_default.csv.gz` with a SHA-256 check (refresh from OpenML: `python -m src.data_loader --refresh-snapshot`) |
 | **Target** | Binary — default payment next month (22.1% positive class) |
 | **Missing values** | None detected; dataset is fully populated |
 | **Feature scaling** | `StandardScaler` fitted on training split only (no data leakage) |
