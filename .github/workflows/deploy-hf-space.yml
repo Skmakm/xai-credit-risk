@@ -1,0 +1,78 @@
+name: Deploy demo to Hugging Face Spaces
+
+# One-time setup (GitHub repo -> Settings -> Secrets and variables -> Actions):
+#   secret   HF_TOKEN       Hugging Face access token with "write" scope
+#   variable HF_SPACE_ID    e.g. <your-hf-username>/xai-credit-risk
+# Without them this workflow skips cleanly.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hf-space
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # Deploy only after CI on main succeeded (or on manual dispatch)
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE_ID" ]; then
+            echo "HF_TOKEN / HF_SPACE_ID not configured - skipping deploy."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.enabled == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Assemble Space contents
+        if: steps.cfg.outputs.enabled == 'true'
+        run: |
+          mkdir -p space/requirements
+          cp -r src artifacts results app.py space/
+          cp requirements/serve.lock.txt space/requirements/
+          cp deploy/huggingface/Dockerfile deploy/huggingface/README.md space/
+          find space -name __pycache__ -prune -exec rm -rf {} +
+
+      - uses: actions/setup-python@v5
+        if: steps.cfg.outputs.enabled == 'true'
+        with:
+          python-version: "3.11"
+
+      - name: Upload to Space
+        if: steps.cfg.outputs.enabled == 'true'
+        run: |
+          pip install --quiet "huggingface_hub>=0.24"
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          space = os.environ["HF_SPACE_ID"]
+          api.create_repo(space, repo_type="space", space_sdk="docker", exist_ok=True)
+          api.upload_folder(
+              folder_path="space",
+              repo_id=space,
+              repo_type="space",
+              commit_message=f"Deploy {os.environ['GITHUB_SHA'][:7]} from GitHub Actions",
+              delete_patterns=["*"],
+          )
+          print(f"Deployed: https://huggingface.co/spaces/{space}")
+          PY

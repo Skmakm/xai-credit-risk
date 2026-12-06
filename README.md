@@ -1,28 +1,103 @@
 # Explainable AI for Credit Risk Prediction
 
+[![CI](https://github.com/Skmakm/xai-credit-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/Skmakm/xai-credit-risk/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
-
-![Status](https://img.shields.io/badge/Status-Production-green)
-
+![Status](https://img.shields.io/badge/Status-Deployed-green)
 ![ML](https://img.shields.io/badge/Machine%20Learning-XAI-orange)
-
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-## 📊 Highlights
-- 3 ML models benchmarked: Logistic Regression, LightGBM, TabNet
-- SHAP (global + local) and LIME explainability
-- Fairness audit using Disparate Impact Ratio (DIR)
-- SHAP-based bias decomposition across demographics
-- Interactive Streamlit web application
+## 🔗 Live
 
-A reproducible research framework that benchmarks **Logistic Regression**, **LightGBM**, and **TabNet** on the UCI Credit Card Default dataset (30,000 clients, 22.1% default rate), applies **SHAP** and **LIME** explainability to all three architectures, and conducts a **dual fairness audit** — performance disaggregation and SHAP-based bias decomposition — across gender and education subgroups. The pipeline is validated with stratified 5-fold cross-validation (per-fold scaling, no leakage) and produces regulator-ready audit trails including force plots, disparate impact ratios, and feature-level bias flags.
+| | |
+|:---|:---|
+| **Scoring API** (Swagger UI) | `https://<your-render-service>.onrender.com/docs` (fill in after the first Render deploy; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
+| **Interactive demo** | `https://huggingface.co/spaces/<your-hf-user>/xai-credit-risk` |
+| **Model card** | [MODEL_CARD.md](MODEL_CARD.md) |
+| **Interview guide** | [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md) |
+
+> Free tiers sleep when idle: the first request can take ~60 s. Open the links a minute before you present.
+
+## 📊 Highlights
+
+**Modelling & XAI**
+- 3 ML models benchmarked: Logistic Regression, LightGBM, TabNet (holdout + stratified 5-fold CV)
+- SHAP (global + local) and LIME explainability
+- Fairness audit using Disparate Impact Ratio (DIR) + SHAP-based bias decomposition
+- **Production model:** isotonic-calibrated LightGBM (Brier 0.170 → 0.138) with a **cost-optimal decision threshold** (0.14 for a 5:1 cost of missed default vs. wrongly declined customer)
+
+**Production engineering**
+- 113 pytest tests (+2 opt-in integration), 90% coverage, 80% gate (`make test`)
+- FastAPI service, versioned `/v1` contract with **human-readable features**, batch scoring, SHAP **reason codes** and adverse-action reasons that exclude protected attributes
+- Observability: JSON logs with request IDs, Prometheus `/metrics` (latency, decisions, score distribution), `/health` + `/ready` probes, optional API-key auth
+- Self-contained Docker image (model baked in, non-root, pinned lock file, torch-free, ~256 MB RSS)
+- CI/CD: lint → typecheck → test matrix → image build + container smoke test → push to GHCR → Render auto-deploys after checks pass; demo syncs to Hugging Face Spaces
+- MLflow tracking + gated promotion, Pandera data contract, Evidently drift report, generated model card
+
+A reproducible framework that benchmarks **Logistic Regression**, **LightGBM**, and **TabNet** on the UCI Credit Card Default dataset (30,000 clients, 22.1% default rate), applies **SHAP** and **LIME** explainability to all three architectures, and conducts a **dual fairness audit** — performance disaggregation and SHAP-based bias decomposition — across gender and education subgroups. The pipeline is validated with stratified 5-fold cross-validation (per-fold scaling, no leakage) and produces regulator-ready audit trails including force plots, disparate impact ratios, and feature-level bias flags. Every training run is tracked in MLflow, the served model passes an F1 promotion gate, and data drift is monitored with Evidently.
 
 **Key result**: LightGBM achieves the best F1 (0.533) and ROC-AUC (0.772), but TabNet is the most gender-fair model (no SHAP bias flag) — demonstrating that accuracy and fairness do not always align.
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph research["Research pipeline (make train)"]
+        A[OpenML data<br/>30k rows] --> B[Pandera contract]
+        B --> C[LR / LightGBM / TabNet<br/>CV, SHAP, LIME, fairness]
+        C --> F[(MLflow runs<br/>+ promotion gate)]
+    end
+    subgraph serving_train["Serving model (make train-serving)"]
+        B --> S1[train / val / test split]
+        S1 --> S2[LightGBM] --> S3[Isotonic calibration<br/>on validation]
+        S3 --> S4[Cost-optimal threshold<br/>+ fairness check]
+        S4 --> S5[(artifacts/serving_bundle.joblib<br/>metadata.json, MODEL_CARD.md)]
+    end
+    subgraph cicd["GitHub Actions"]
+        S5 --> CI[lint, mypy, pytest 3.10/3.11<br/>artefact contract test]
+        CI --> IMG[Docker build + container smoke test]
+        IMG --> GHCR[(GHCR images)]
+    end
+    subgraph prod["Production"]
+        IMG -- checks pass --> R["Render: FastAPI /v1/score /v1/explain<br/>/metrics /ready"]
+        IMG -- CI success --> HF["HF Spaces: Streamlit demo"]
+    end
+    R -. score distribution, latency .-> M[Prometheus scrape]
+    B -. reference vs. new data .-> D[Evidently drift report]
+```
+
+---
+
+## Quickstart
+
+```bash
+git clone https://github.com/Skmakm/xai-credit-risk.git
+cd xai-credit-risk
+make install        # venv + pip install -e ".[dev]" (CPU torch wheel index)
+
+make train          # research pipeline: data -> train -> CV -> SHAP/LIME -> fairness
+make train-serving  # production bundle: calibrated model + threshold + MODEL_CARD.md
+make test           # pytest + coverage gate (>= 80%)
+make lint           # ruff check + format check
+make typecheck      # mypy (src + api)
+
+make api            # FastAPI at http://localhost:8000 (docs at /docs)
+make demo           # Streamlit at http://localhost:8501
+make drift          # Evidently drift report -> reports/drift_report.html
+make docker         # docker compose up --build (api + demo)
+make smoke URL=...  # smoke-test any running API (local or deployed)
+```
+
+The serving bundle (`artifacts/serving_bundle.joblib`, ~300 KB) is committed and versioned, so `make api` and `docker compose up` work straight after cloning. Retrain it with `make train-serving`; a contract test in CI guarantees the committed bundle loads and meets the quality floor.
+
+---
+
 ## Table of Contents
 
+- [Architecture](#architecture)
+- [Quickstart](#quickstart)
+- [Scoring API](#scoring-api)
 - [Methodology](#methodology)
 - [Results](#results)
 - [Cross-Validation](#cross-validation)
@@ -30,9 +105,74 @@ A reproducible research framework that benchmarks **Logistic Regression**, **Lig
 - [Fairness Analysis](#fairness-analysis)
 - [Key Insights](#key-insights)
 - [Interactive Demo](#interactive-demo)
+- [Experiment Tracking & Model Promotion](#experiment-tracking--model-promotion)
+- [Deployment & Operations](#deployment--operations)
+- [Interview Narrative](#interview-narrative)
+- [Limitations](#limitations)
 - [Reproduction Steps](#reproduction-steps)
 - [Project Structure](#project-structure)
 - [License](#license)
+
+---
+
+## Scoring API
+
+The FastAPI service loads the serving bundle once at startup, runs a self-test on a reference applicant (startup fails if it doesn't pass), then serves requests. Every request is validated twice: pydantic checks types and ranges, and pandera enforces the dataset contract. Swagger UI: **`/docs`**.
+
+| Endpoint | Method | Purpose |
+|:---|:---:|:---|
+| `/v1/score` | POST | Calibrated P(default), approve/reject at the cost-optimal threshold, risk band |
+| `/v1/score/batch` | POST | Vectorised scoring of up to `MAX_BATCH_SIZE` applicants |
+| `/v1/explain` | POST | Score + top-N SHAP reason codes + adverse-action reasons (protected attributes excluded) |
+| `/v1/model-info` | GET | Version, threshold, cost ratio, test metrics, fairness, feature dictionary |
+| `/health` · `/ready` | GET | Liveness · readiness (model loaded and self-test passed) |
+| `/metrics` | GET | Prometheus: request count/latency per route, decisions, score histogram |
+| `/predict` · `/explain` · `/model-info` | | Legacy `x1..x23` contract, kept for compatibility (deprecated) |
+
+```bash
+curl -s -X POST http://localhost:8000/v1/explain -H "Content-Type: application/json" -d '{
+  "applicant": {
+    "credit_limit": 50000, "sex": 1, "education": 2, "marital_status": 2, "age": 28,
+    "repay_status_sep": 2, "repay_status_aug": 2, "repay_status_jul": 0,
+    "repay_status_jun": 0, "repay_status_may": 0, "repay_status_apr": 0,
+    "bill_amount_sep": 48000, "bill_amount_aug": 47000, "bill_amount_jul": 46000,
+    "bill_amount_jun": 30000, "bill_amount_may": 20000, "bill_amount_apr": 10000,
+    "paid_amount_sep": 0, "paid_amount_aug": 1000, "paid_amount_jul": 1500,
+    "paid_amount_jun": 1000, "paid_amount_may": 1000, "paid_amount_apr": 1000
+  },
+  "top_n": 3
+}'
+```
+
+```json
+{
+  "probability_of_default": 0.5818, "decision": "reject", "risk_band": "high", "threshold": 0.14,
+  "model_version": "lightgbm-calibrated-9bdfecda", "request_id": "52e36275...",
+  "reasons": [
+    {"feature": "repay_status_sep", "label": "Repayment status (Sep)", "value": 2.0, "contribution": 2.02, "direction": "increases_risk"},
+    {"feature": "repay_status_aug", "label": "Repayment status (Aug)", "value": 2.0, "contribution": 0.25, "direction": "increases_risk"},
+    {"feature": "paid_amount_apr", "label": "Amount paid (Apr)", "value": 1000.0, "contribution": -0.16, "direction": "decreases_risk"}
+  ],
+  "adverse_action_reasons": ["Repayment status (Sep)", "Repayment status (Aug)", "Amount paid (Sep)", "Amount paid (Aug)"]
+}
+```
+
+**Configuration** (environment variables): `API_KEY` (if set, scoring endpoints require `X-API-Key`), `LOG_LEVEL`, `MAX_BATCH_SIZE` (default 1000), `MODEL_BUNDLE_PATH`, `PORT`, `WEB_CONCURRENCY`.
+
+### Production model: calibration and decision policy
+
+The research benchmark picks the model, and `src/train_serving.py` turns it into a decision system (full detail in [MODEL_CARD.md](MODEL_CARD.md)):
+
+| | Raw LightGBM @ 0.5 | Calibrated @ cost-optimal 0.14 |
+|:---|---:|---:|
+| ROC-AUC (ranking) | 0.765 | 0.764 |
+| Brier (probability quality, lower is better) | 0.170 | **0.138** |
+| Recall (defaults caught) | 0.596 | **0.747** |
+| Expected cost / applicant (FN = 5, FP = 1) | 0.596 | **0.574** |
+
+- **Why calibrate?** `class_weight="balanced"` inflates raw scores, so a "0.6" isn't a 60% default risk. Isotonic regression fitted on a separate validation split fixes this, and ranking (AUC) is unchanged.
+- **Why 0.14?** With calibrated probabilities the Bayes-optimal cut-off is `C_FP / (C_FP + C_FN)` = 1/6 ≈ 0.17. The empirical search on validation data lands at 0.14. The cost ratio is a business input owned by credit risk and lives in `src/config.py`.
+- **Fairness check:** at this threshold, approval rates pass the 80% rule for gender (DIR 0.95) but **fail it for education (DIR 0.59)**. This is reported, not hidden: see [Limitations](#limitations).
 
 ---
 
@@ -239,9 +379,90 @@ A Streamlit web application provides an interactive credit risk predictor:
 - **Education section**: "How This Model Makes Decisions" explaining key features
 
 ```bash
-pip install streamlit
-streamlit run app.py
+make demo        # http://localhost:8501
 ```
+
+---
+
+## Experiment Tracking & Model Promotion
+
+Every training run is logged to a local MLflow file store (`mlruns/`): hyper-parameters from `src/config.py`, the five holdout metrics, the model artefact, and git-hash/seed/dataset-size tags.
+
+```bash
+make train                        # logs a run per training stage
+make promote RUN_ID=<id>          # promote a run to models/production/
+```
+
+The promotion CLI enforces an **F1 >= 0.50 gate** — below-threshold runs are refused with a non-zero exit — and writes `models/production/promotion_metadata.json` recording the run ID, artefact path, and metrics. The API prefers the promoted artefact and reports its run ID in `/health` (`model_version: "mlflow:<run>"`), giving a full Staging → Production story.
+
+Browse runs with `docker compose --profile tools up mlflow` (UI at :5000) or `mlflow ui --backend-store-uri mlruns/`.
+
+---
+
+## Deployment & Operations
+
+### Containers
+
+```bash
+make docker                                  # api (:8000) + demo (:8501), model baked in
+docker compose --profile tools up mlflow     # tracking UI (:5000), optional
+docker run -p 8000:8000 ghcr.io/skmakm/xai-credit-risk-api:latest   # published image
+```
+
+The `Dockerfile` is multi-stage (`runtime` = API, the default last stage; `demo`; `mlflow`):
+- serving dependencies are pinned in `requirements/serve.lock.txt` and contain no torch, MLflow or Streamlit;
+- the calibrated bundle is baked in, so the image is self-contained and immutable per commit;
+- it runs as a non-root user and binds to `$PORT`;
+- it has a `HEALTHCHECK`, and `libgomp1` is installed for LightGBM.
+
+### CI/CD
+
+| Stage | What happens |
+|:---|:---|
+| `lint` · `typecheck` | ruff + mypy, in parallel |
+| `test` | pytest on Python 3.10 / 3.11, 80% coverage gate, plus a contract test on the committed model bundle |
+| `build` | builds the API and demo images, runs both containers, smoke-tests `/ready`, `/v1/explain`, `/metrics` and the demo |
+| `publish` (main) | pushes `:latest` + `:<sha>` images to GHCR |
+| `drift` (main) | Evidently report uploaded as an artefact |
+| Render | `render.yaml` Blueprint, `autoDeployTrigger: checksPass`: deploys only after CI is green, gated by `/ready` health checks |
+| HF Spaces | `deploy-hf-space.yml` syncs the Streamlit demo after CI succeeds on main |
+
+Setup steps for Render, Hugging Face and GHCR: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+
+### Monitoring
+
+- **Service health:** Prometheus `http_requests_total` / `http_request_duration_seconds` per route template, so labels stay low-cardinality.
+- **Model health:** `credit_decisions_total{decision}` and the `credit_default_probability` histogram. A shift in approval rate or score distribution is the earliest drift signal, available before any labels arrive.
+- **Data drift:** `make drift` (Evidently) compares new data against the training reference.
+- **Audit trail:** every decision is logged as JSON with `request_id`, model version, probability and decision. No raw applicant features are logged.
+
+### Rollback
+
+- **Bad deploy:** in Render, roll back to the previous deploy (one click). Images are immutable per git SHA in GHCR.
+- **Bad model:** revert the commit that changed `artifacts/`. The bundle is versioned with the code, so `git revert` plus redeploy restores both together.
+- **Research models:** `make promote RUN_ID=<previous-run>` re-promotes an earlier MLflow run.
+
+### Limitations
+
+- **Protected attributes.** `sex`, `education`, `marital_status` and `age` are model inputs, as in the original study. In a regulated lender they would be removed from the features, kept only for fairness monitoring, and the model retrained. They are already excluded from adverse-action reasons.
+- **Education disparity.** Approval rates by education fail the 80% rule (DIR 0.59) at the cost-optimal threshold. Mitigations to discuss: drop the feature, group-aware thresholds (with legal review), or reweighing.
+- **Old data.** The data is from Taiwan in 2005, so expect drift on any modern population.
+- **Free-tier hosting.** Cold starts are about 60 s, there is a single instance, and there's no autoscaling.
+
+### Future work
+
+- MLflow server mode (Postgres + S3) with the model registry feeding the image build, instead of a committed bundle
+- Scheduled drift jobs on logged production traffic, with alerting on drift share and approval-rate shift
+- Shadow / canary deployments comparing a challenger model on live traffic
+- Rate limiting and OAuth at an API gateway
+
+---
+
+## Interview Narrative
+
+The full walkthrough, design trade-offs and 30 likely questions with answers are in **[docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md)**. The 30-second version:
+
+> "I benchmarked three model families on 30k credit-card customers and explained them with SHAP and LIME. The most accurate model wasn't the fairest, so I built a dual fairness audit. Then I turned the winner into a decision system: calibrated probabilities, a threshold chosen from business costs rather than 0.5, and reason codes a loan officer could put in a decline letter. It runs as a FastAPI service with request tracing and Prometheus metrics. It ships as a self-contained Docker image through a CI pipeline that tests the code, the data contract and the model artefact before Render deploys it."
 
 ---
 
@@ -249,21 +470,21 @@ streamlit run app.py
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/xai-credit-risk.git
+git clone https://github.com/Skmakm/xai-credit-risk.git
 cd xai-credit-risk
 
 # 2. Create and activate a virtual environment
-python -m venv venv
+python -m venv .venv
 # Windows:
-venv\Scripts\activate
+.venv\Scripts\activate
 # macOS / Linux:
-source venv/bin/activate
+source .venv/bin/activate
 
-# 3. Install dependencies
-pip install -r requirements.txt
+# 3. Install dependencies (pyproject.toml is the single source of truth)
+pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
 
 # 4. Run the complete pipeline
-python main.py
+make train
 ```
 
 This executes all pipeline stages sequentially:
@@ -298,19 +519,39 @@ All outputs are written to:
 ## Project Structure
 
 ```
-xai_credit_risk/
+xai-credit-risk/
 ├── main.py                      # Pipeline orchestrator (12 sequential stages)
-├── app.py                       # Streamlit interactive demo (LightGBM)
-├── paper.md                     # Research paper (arXiv cs.LG style)
-├── technical_report.md          # Full technical report
-├── requirements.txt             # Python dependencies
+├── app.py                       # Streamlit demo (uses the same serving bundle)
+├── pyproject.toml               # Metadata, deps, ruff/mypy/pytest/coverage config
+├── Dockerfile                   # Multi-stage: runtime (API) / demo / mlflow targets
+├── docker-compose.yml           # api :8000, demo :8501, mlflow :5000 (tools profile)
+├── render.yaml                  # Render Blueprint (API, deploys after CI passes)
+├── MODEL_CARD.md                # Generated by src/train_serving.py
+├── artifacts/                   # Committed serving bundle + metadata.json
+├── requirements/serve.lock.txt  # Pinned serving deps for the image
+├── deploy/huggingface/          # Space Dockerfile + README for the demo
+├── scripts/smoke_test.sh        # Smoke-test any deployed API
+├── docs/                        # INTERVIEW_GUIDE.md, DEPLOYMENT.md
+├── api/                         # FastAPI scoring service
+│   ├── main.py                  # App factory, /v1 routes, legacy routes, ops endpoints
+│   ├── schemas.py               # Pydantic v2 contracts (legacy x1..x23 + v1 readable)
+│   ├── features.py              # Readable name <-> model column mapping, protected attrs
+│   ├── observability.py         # JSON logs, request IDs, Prometheus metrics
+│   ├── settings.py              # Env-var configuration
+│   └── dependencies.py          # Bundle loading (fallback: research artefacts)
+├── tests/                       # 113 pytest tests (synthetic fixtures, stub models, API, bundle)
+├── .github/workflows/           # ci.yml (lint..publish), deploy-hf-space.yml
 ├── src/
 │   ├── __init__.py              # Package marker
-│   ├── config.py                # Central constants (seeds, hyper-params, paths)
+│   ├── config.py                # Central constants (seeds, hyper-params, costs, paths)
+│   ├── train_serving.py         # Calibrated bundle, cost threshold, fairness, model card
+│   ├── schema.py                # Pandera dataset contract (+ serving-boundary variant)
 │   ├── utils.py                 # Shared helpers (predict, SHAP, data loading)
-│   ├── data_loader.py           # UCI dataset loading via OpenML
+│   ├── data_loader.py           # UCI dataset loading via OpenML (schema-validated)
 │   ├── preprocessor.py          # StandardScaler, stratified split
-│   ├── quick_train.py           # Model training and evaluation
+│   ├── quick_train.py           # Model training, evaluation, MLflow logging
+│   ├── mlflow_utils.py          # Run logging + gated promotion CLI (F1 >= 0.50)
+│   ├── drift_report.py          # Evidently drift report (train vs. test)
 │   ├── cross_validation.py      # Stratified 5-fold CV (raw data, per-fold scaling)
 │   ├── shap_explainer.py        # SHAP global + local explanations
 │   ├── lime_explainer.py        # LIME instance-level explanations
@@ -319,12 +560,13 @@ xai_credit_risk/
 │   ├── shap_fairness.py         # SHAP-based bias decomposition
 │   ├── generate_images.py       # Publication-ready README plots
 │   └── analysis.py              # Accuracy vs. interpretability analysis
+├── mlruns/                      # MLflow file store (runs, metrics, artefacts)
+├── models/production/           # Promoted artefact + promotion_metadata.json
 ├── outputs/
 │   ├── shap/                    # SHAP plots (9 PNGs)
 │   ├── fairness/                # Fairness heatmaps + SHAP fairness plots (8 PNGs)
 │   └── images/                  # README-ready plots (3 PNGs)
 ├── data/                        # Preprocessed data artefacts
-├── models/                      # Serialised trained models
 ├── results/                     # CSV metrics, CV results, fairness reports
 └── figures/                     # LIME plots, analysis plots
 ```

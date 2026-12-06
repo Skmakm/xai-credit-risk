@@ -7,15 +7,17 @@ prediction with probability, and explains the decision using SHAP
 feature contributions.
 """
 
-import streamlit as st
-import pandas as pd
-import numpy as np
 import matplotlib
+import numpy as np
+import pandas as pd
+import streamlit as st
+
 matplotlib.use("Agg")
+from pathlib import Path
+
+import joblib
 import matplotlib.pyplot as plt
 import shap
-import joblib
-from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
@@ -36,8 +38,7 @@ PAY_STATUS_OPTIONS = {
     9: "9+ months",
 }
 
-MONTHS = ["Sep 2005", "Aug 2005", "Jul 2005",
-          "Jun 2005", "May 2005", "Apr 2005"]
+MONTHS = ["Sep 2005", "Aug 2005", "Jul 2005", "Jun 2005", "May 2005", "Apr 2005"]
 
 FEATURE_LABELS = {
     "x1": "Credit Limit (NT$)",
@@ -97,37 +98,52 @@ def load_fairness():
 
 
 @st.cache_resource
-def _load_roc_auc():
-    path = RESULTS_DIR / "quick_results.pkl"
-    if not path.exists():
-        return None
-    raw = joblib.load(path)
-    if "lightgbm" in raw:
-        return raw["lightgbm"]["roc_auc"]
-    return None
+def load_serving():
+    """Load the calibrated serving bundle (same artefact as the API).
 
-
-@st.cache_resource
-def load_model():
-    path = MODELS_DIR / "lightgbm.pkl"
-    if not path.exists():
-        st.error("Trained model not found. Run `python main.py` first.")
+    Falls back to the research artefacts (models/lightgbm.pkl +
+    data/preprocessor.pkl, uncalibrated, 0.5 threshold) when no bundle exists.
+    """
+    bundle_path = BASE_DIR / "artifacts" / "serving_bundle.joblib"
+    if bundle_path.exists():
+        b = joblib.load(bundle_path)
+        auc = b.metadata["test_metrics"]["calibrated_at_policy_threshold"]["ROC-AUC"]
+        return {
+            "model": b.model,
+            "preprocessor": b.preprocessor,
+            "calibrator": b.calibrator,
+            "threshold": float(b.threshold),
+            "roc_auc": auc,
+            "version": b.metadata["model_version"],
+        }
+    model_path, pre_path = MODELS_DIR / "lightgbm.pkl", DATA_DIR / "preprocessor.pkl"
+    if not (model_path.exists() and pre_path.exists()):
+        st.error("No model found. Run `make train-serving` (or `python main.py`).")
         st.stop()
-    return joblib.load(path)
-
-
-@st.cache_resource
-def load_preprocessor():
-    path = DATA_DIR / "preprocessor.pkl"
-    if not path.exists():
-        st.error("Preprocessor not found. Run `python main.py` first.")
-        st.stop()
-    return joblib.load(path)
+    return {
+        "model": joblib.load(model_path),
+        "preprocessor": joblib.load(pre_path),
+        "calibrator": None,
+        "threshold": 0.5,
+        "roc_auc": None,
+        "version": "research",
+    }
 
 
 @st.cache_resource
 def load_explainer(_model):
     return shap.TreeExplainer(_model)
+
+
+def _shap_row(explainer, X_scaled) -> np.ndarray:
+    """Normalise shap output across versions to one row of 23 values."""
+    sv = explainer.shap_values(X_scaled)
+    if isinstance(sv, list):
+        sv = sv[1]
+    sv = np.asarray(sv)
+    if sv.ndim == 3:
+        sv = sv[:, :, 1]
+    return sv.reshape(len(X_scaled), -1)[0, : X_scaled.shape[1]]
 
 
 def collect_inputs() -> dict:
@@ -136,8 +152,10 @@ def collect_inputs() -> dict:
     with st.sidebar.expander("Client Profile", expanded=True):
         inputs["x1"] = st.number_input(
             FEATURE_LABELS["x1"],
-            min_value=10_000, max_value=1_000_000,
-            value=50_000, step=10_000,
+            min_value=10_000,
+            max_value=1_000_000,
+            value=50_000,
+            step=10_000,
         )
         inputs["x2"] = st.selectbox(
             FEATURE_LABELS["x2"],
@@ -148,24 +166,30 @@ def collect_inputs() -> dict:
             FEATURE_LABELS["x3"],
             options=[1, 2, 3, 4],
             format_func=lambda v: {
-                1: "Graduate School", 2: "University",
-                3: "High School", 4: "Others",
+                1: "Graduate School",
+                2: "University",
+                3: "High School",
+                4: "Others",
             }[v],
         )
         inputs["x4"] = st.selectbox(
             FEATURE_LABELS["x4"],
             options=[1, 2, 3],
             format_func=lambda v: {
-                1: "Married", 2: "Single", 3: "Others",
+                1: "Married",
+                2: "Single",
+                3: "Others",
             }[v],
         )
         inputs["x5"] = st.slider(
             FEATURE_LABELS["x5"],
-            min_value=18, max_value=80, value=34,
+            min_value=18,
+            max_value=80,
+            value=34,
         )
 
     with st.sidebar.expander("Repayment History (6 months)"):
-        for col, month in zip(REPAY_COLS, MONTHS):
+        for col, month in zip(REPAY_COLS, MONTHS, strict=False):
             inputs[col] = st.selectbox(
                 month,
                 options=list(PAY_STATUS_OPTIONS.keys()),
@@ -174,31 +198,36 @@ def collect_inputs() -> dict:
             )
 
     with st.sidebar.expander("Monthly Bill Amounts (NT$)"):
-        for col, month in zip(BILL_COLS, MONTHS):
+        for col, month in zip(BILL_COLS, MONTHS, strict=False):
             inputs[col] = st.number_input(
                 month,
-                min_value=-500_000, max_value=2_000_000,
-                value=10_000, step=1_000,
+                min_value=-500_000,
+                max_value=2_000_000,
+                value=10_000,
+                step=1_000,
             )
 
     with st.sidebar.expander("Monthly Payment Amounts (NT$)"):
-        for col, month in zip(PAY_COLS, MONTHS):
+        for col, month in zip(PAY_COLS, MONTHS, strict=False):
             inputs[col] = st.number_input(
                 month,
-                min_value=0, max_value=2_000_000,
-                value=5_000, step=1_000,
+                min_value=0,
+                max_value=2_000_000,
+                value=5_000,
+                step=1_000,
             )
 
     return inputs
 
 
-def predict(model, preprocessor, raw_inputs: dict):
+def predict(serving: dict, raw_inputs: dict):
     try:
         df = pd.DataFrame([raw_inputs], columns=ALL_COLS)
-        X_scaled = preprocessor.transform(df)
-        proba = model.predict_proba(X_scaled)[0]
-        prob_default = float(proba[1])
-        label = "Reject" if prob_default >= 0.5 else "Approve"
+        X_scaled = serving["preprocessor"].transform(df)
+        prob_default = float(serving["model"].predict_proba(X_scaled)[0, 1])
+        if serving["calibrator"] is not None:
+            prob_default = float(serving["calibrator"].predict([prob_default])[0])
+        label = "Reject" if prob_default >= serving["threshold"] else "Approve"
         return label, prob_default
     except Exception as e:
         st.error(f"Prediction failed: {e}")
@@ -210,20 +239,28 @@ def render_shap_chart(explainer, preprocessor, raw_inputs: dict):
         df = pd.DataFrame([raw_inputs], columns=ALL_COLS)
         X_scaled = preprocessor.transform(df)
 
-        sv = np.asarray(explainer.shap_values(X_scaled)).flatten()
+        sv = _shap_row(explainer, X_scaled)
 
-        contrib = pd.DataFrame({
-            "Feature": [SHORT_LABELS.get(c, c) for c in X_scaled.columns],
-            "Raw": list(X_scaled.columns),
-            "SHAP": sv,
-            "Abs_SHAP": np.abs(sv),
-        }).sort_values("Abs_SHAP", ascending=True).tail(10)
+        contrib = (
+            pd.DataFrame(
+                {
+                    "Feature": [SHORT_LABELS.get(c, c) for c in X_scaled.columns],
+                    "Raw": list(X_scaled.columns),
+                    "SHAP": sv,
+                    "Abs_SHAP": np.abs(sv),
+                }
+            )
+            .sort_values("Abs_SHAP", ascending=True)
+            .tail(10)
+        )
 
         fig, ax = plt.subplots(figsize=(8, 5))
         colors = ["#e74c3c" if v > 0 else "#2ecc71" for v in contrib["SHAP"]]
         ax.barh(
-            contrib["Feature"], contrib["SHAP"],
-            color=colors, height=0.6,
+            contrib["Feature"],
+            contrib["SHAP"],
+            color=colors,
+            height=0.6,
         )
         ax.axvline(0, color="grey", linewidth=0.8)
         ax.set_xlabel("SHAP Value (impact on default probability)")
@@ -235,11 +272,10 @@ def render_shap_chart(explainer, preprocessor, raw_inputs: dict):
             val = row["SHAP"]
             offset = 0.01 if val >= 0 else -0.01
             ha = "left" if val >= 0 else "right"
-            ax.text(val + offset, y_pos, f"{val:+.3f}",
-                    va="center", ha=ha, fontsize=8)
+            ax.text(val + offset, y_pos, f"{val:+.3f}", va="center", ha=ha, fontsize=8)
 
         fig.tight_layout()
-        st.pyplot(fig, use_container_width=True)
+        st.pyplot(fig, width="stretch")
         plt.close(fig)
 
         st.caption(
@@ -258,8 +294,7 @@ def render_shap_chart(explainer, preprocessor, raw_inputs: dict):
         for _, row in top3.iterrows():
             direction = "increases" if row["SHAP"] > 0 else "decreases"
             bullets.append(
-                f"**{row['Feature']}** {direction} risk "
-                f"(SHAP = {row['SHAP']:+.3f})"
+                f"**{row['Feature']}** {direction} risk (SHAP = {row['SHAP']:+.3f})"
             )
         st.markdown("\n".join(f"- {b}" for b in bullets))
 
@@ -350,21 +385,20 @@ def render_model_comparison():
     for name in show.index:
         acc = show.loc[name, "Accuracy"]
         auc = show.loc[name, "ROC-AUC"]
-        rows.append({
-            "Model": name,
-            "Accuracy": f"**{acc:.3f}**" if name == best_acc else f"{acc:.3f}",
-            "ROC-AUC": f"**{auc:.3f}**" if name == best_auc else f"{auc:.3f}",
-        })
+        rows.append(
+            {
+                "Model": name,
+                "Accuracy": f"**{acc:.3f}**" if name == best_acc else f"{acc:.3f}",
+                "ROC-AUC": f"**{auc:.3f}**" if name == best_auc else f"{auc:.3f}",
+            }
+        )
 
     st.table(pd.DataFrame(rows).set_index("Model"))
 
     if best_acc == best_auc:
         st.success(f"Best overall: **{best_acc}** (highest Accuracy and ROC-AUC)")
     else:
-        st.info(
-            f"Best Accuracy: **{best_acc}**  |  "
-            f"Best ROC-AUC: **{best_auc}**"
-        )
+        st.info(f"Best Accuracy: **{best_acc}**  |  Best ROC-AUC: **{best_auc}**")
 
 
 def render_fairness_analysis():
@@ -386,11 +420,14 @@ def render_fairness_analysis():
 
         st.markdown(f"**{label}**")
 
-        pivot = sub.pivot(index="Model", columns="Group",
-                          values="Selection Rate")
-        pivot = pivot.reindex([DISPLAY_NAMES[n] for n in
-                               ["logistic_regression", "lightgbm", "tabnet"]
-                               if DISPLAY_NAMES[n] in pivot.index])
+        pivot = sub.pivot(index="Model", columns="Group", values="Selection Rate")
+        pivot = pivot.reindex(
+            [
+                DISPLAY_NAMES[n]
+                for n in ["logistic_regression", "lightgbm", "tabnet"]
+                if DISPLAY_NAMES[n] in pivot.index
+            ]
+        )
 
         groups = list(pivot.columns)
         n_groups = len(groups)
@@ -401,8 +438,7 @@ def render_fairness_analysis():
         fig, ax = plt.subplots(figsize=(7, 3.5))
         for i, model_name in enumerate(pivot.index):
             vals = pivot.loc[model_name].values
-            ax.bar(x + i * width, vals, width,
-                   label=model_name, alpha=0.85)
+            ax.bar(x + i * width, vals, width, label=model_name, alpha=0.85)
 
         ax.set_xticks(x + width * (n_models - 1) / 2)
         ax.set_xticklabels(groups)
@@ -413,51 +449,52 @@ def render_fairness_analysis():
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         fig.tight_layout()
-        st.pyplot(fig, use_container_width=True)
+        st.pyplot(fig, width="stretch")
         plt.close(fig)
 
-        largest_gap = (
-            sub.groupby("Group")["Selection Rate"].mean()
-            .agg(["max", "min"])
-        )
+        largest_gap = sub.groupby("Group")["Selection Rate"].mean().agg(["max", "min"])
         gap = largest_gap["max"] - largest_gap["min"]
         high_group = sub.groupby("Group")["Selection Rate"].mean().idxmax()
         low_group = sub.groupby("Group")["Selection Rate"].mean().idxmin()
 
         if gap < 0.05:
-            verdict = (f"No significant bias across {label.lower()} groups "
-                       f"(gap = {gap:.1%}).")
+            verdict = (
+                f"No significant bias across {label.lower()} groups (gap = {gap:.1%})."
+            )
             st.success(verdict)
         elif gap < 0.15:
-            verdict = (f"Moderate gap across {label.lower()} groups "
-                       f"({gap:.1%}): **{high_group}** has a higher "
-                       f"predicted default rate than **{low_group}**.")
+            verdict = (
+                f"Moderate gap across {label.lower()} groups "
+                f"({gap:.1%}): **{high_group}** has a higher "
+                f"predicted default rate than **{low_group}**."
+            )
             st.warning(verdict)
         else:
-            verdict = (f"Notable gap across {label.lower()} groups "
-                       f"({gap:.1%}): **{high_group}** has a substantially "
-                       f"higher predicted default rate than **{low_group}**.")
+            verdict = (
+                f"Notable gap across {label.lower()} groups "
+                f"({gap:.1%}): **{high_group}** has a substantially "
+                f"higher predicted default rate than **{low_group}**."
+            )
             st.error(verdict)
 
 
 def main():
     st.set_page_config(
         page_title="XAI Credit Risk Predictor",
-        page_icon="\U0001F3E6",
+        page_icon="\U0001f3e6",
         layout="wide",
     )
 
-    model = load_model()
-    preprocessor = load_preprocessor()
-    explainer = load_explainer(model)
+    serving = load_serving()
+    preprocessor = serving["preprocessor"]
+    threshold = serving["threshold"]
+    explainer = load_explainer(serving["model"])
 
     st.sidebar.title("Client Information")
-    st.sidebar.markdown(
-        "Fill in the client profile below, then press **Predict**."
-    )
+    st.sidebar.markdown("Fill in the client profile below, then press **Predict**.")
     raw_inputs = collect_inputs()
     predict_clicked = st.sidebar.button(
-        "Predict", type="primary", use_container_width=True
+        "Predict", type="primary", width="stretch"
     )
 
     st.title("Explainable AI Credit Risk Predictor")
@@ -468,7 +505,7 @@ def main():
     st.divider()
 
     if predict_clicked:
-        label, prob = predict(model, preprocessor, raw_inputs)
+        label, prob = predict(serving, raw_inputs)
         if label is None:
             return
 
@@ -484,23 +521,20 @@ def main():
             st.metric("Default Probability", f"{prob:.1%}")
 
         with col3:
-            certainty = abs(prob - 0.5) / 0.5
             st.metric(
-                "Decision Certainty",
-                f"{certainty:.0%}",
+                "Reject Threshold",
+                f"{threshold:.0%}",
                 help=(
-                    "How far the predicted probability is from the "
-                    "50 % decision boundary.  0 % = the model is "
-                    "maximally uncertain (exactly on the threshold); "
-                    "100 % = the model is maximally certain "
-                    "(probability near 0 % or 100 %).  Calculated as "
-                    "|P(default) - 0.5| / 0.5."
+                    "Cost-optimal cut-off chosen on validation data: a missed "
+                    "default is assumed to cost 5x a wrongly declined good "
+                    "customer, so the bank rejects well below 50%. "
+                    "Probabilities are calibrated (isotonic regression)."
                 ),
             )
 
-        if prob < 0.3:
+        if prob < threshold / 2:
             bar_color = "green"
-        elif prob < 0.5:
+        elif prob < threshold:
             bar_color = "orange"
         else:
             bar_color = "red"
@@ -513,12 +547,12 @@ def main():
             'height:24px;"></div></div>',
             unsafe_allow_html=True,
         )
-        roc_auc = _load_roc_auc()
+        roc_auc = serving["roc_auc"]
         auc_str = f"ROC-AUC {roc_auc:.3f}" if roc_auc else "ROC-AUC N/A"
         st.caption(
             f"Default risk: {prob:.1%}  |  "
-            f"Threshold: 50%  |  "
-            f"Model: LightGBM ({auc_str})"
+            f"Threshold: {threshold:.0%}  |  "
+            f"Model: {serving['version']} ({auc_str})"
         )
 
         st.divider()

@@ -8,14 +8,18 @@ interpretation (values populated dynamically from actual results).
 
 from __future__ import annotations
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-import joblib
 
 from src.config import (
-    RESULTS_DIR, METRICS, MODEL_NAMES, MODEL_DISPLAY, MODEL_FAMILY,
-    MODEL_COLORS, DPI,
+    DPI,
+    METRICS,
+    MODEL_COLORS,
+    MODEL_DISPLAY,
+    MODEL_FAMILY,
+    MODEL_NAMES,
+    RESULTS_DIR,
 )
 
 
@@ -42,9 +46,14 @@ def render_grouped_bar_chart(df: pd.DataFrame) -> None:
     fig, ax = plt.subplots(figsize=(12, 6))
     for i, name in enumerate(MODEL_NAMES):
         vals = [df.loc[name, m] if name in df.index else 0 for m in METRICS]
-        ax.bar(x + i * width, vals, width,
-               label=MODEL_DISPLAY[name],
-               color=MODEL_COLORS[name], alpha=0.85)
+        ax.bar(
+            x + i * width,
+            vals,
+            width,
+            label=MODEL_DISPLAY[name],
+            color=MODEL_COLORS[name],
+            alpha=0.85,
+        )
 
     ax.set_xticks(x + width * (n_models - 1) / 2)
     ax.set_xticklabels(METRICS)
@@ -68,8 +77,7 @@ def compute_deltas(df: pd.DataFrame) -> pd.DataFrame:
     for name in MODEL_NAMES:
         if name == baseline or name not in df.index:
             continue
-        rows[name] = {m: df.loc[name, m] - df.loc[baseline, m]
-                      for m in METRICS}
+        rows[name] = {m: df.loc[name, m] - df.loc[baseline, m] for m in METRICS}
     return pd.DataFrame(rows).T
 
 

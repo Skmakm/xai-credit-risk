@@ -14,20 +14,27 @@ outputs/fairness/fairness_recall_*.png  recall heatmaps
 
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
 import joblib
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score,
-    f1_score, roc_auc_score,
+    accuracy_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
 )
 
 from src.config import (
-    MODELS_DIR, RESULTS_DIR, FAIRNESS_DIR,
-    MODEL_NAMES, SENSITIVE_FEATURES, DIR_THRESHOLD,
+    DIR_THRESHOLD,
+    FAIRNESS_DIR,
+    MODEL_NAMES,
+    MODELS_DIR,
+    RESULTS_DIR,
+    SENSITIVE_FEATURES,
 )
-from src.utils import predict, load_preprocessed, load_raw_test_split, align_indices
+from src.utils import align_indices, load_preprocessed, load_raw_test_split, predict
 
 FAIRNESS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -45,8 +52,9 @@ def _subgroup_metrics(
         "Precision": precision_score(y_true, y_pred, zero_division=0),
         "Recall": recall_score(y_true, y_pred, zero_division=0),
         "F1-Score": f1_score(y_true, y_pred, zero_division=0),
-        "ROC-AUC": (roc_auc_score(y_true, y_proba)
-                    if len(np.unique(y_true)) > 1 else np.nan),
+        "ROC-AUC": (
+            roc_auc_score(y_true, y_proba) if len(np.unique(y_true)) > 1 else np.nan
+        ),
         "Selection Rate": float(y_pred.mean()),
     }
 
@@ -71,8 +79,7 @@ def audit_feature(
         m = _subgroup_metrics(y_test_raw[mask], y_p, y_proba)
         if m is None:
             continue
-        m.update(Model=model_name, Feature=feature,
-                 Group=grp, Count=int(mask.sum()))
+        m.update(Model=model_name, Feature=feature, Group=grp, Count=int(mask.sum()))
         rows.append(m)
     return pd.DataFrame(rows)
 
@@ -89,27 +96,43 @@ def compute_disparate_impact(df: pd.DataFrame) -> pd.DataFrame:
             if unpriv == priv:
                 continue
             dir_val = rates[unpriv] / rates[priv] if rates[priv] > 0 else np.nan
-            results.append({
-                "Model": model, "Feature": feature,
-                "Privileged": priv, "Unprivileged": unpriv,
-                "DIR": round(dir_val, 4),
-                "Flag": "FAIL" if dir_val < DIR_THRESHOLD else "PASS",
-            })
+            results.append(
+                {
+                    "Model": model,
+                    "Feature": feature,
+                    "Privileged": priv,
+                    "Unprivileged": unpriv,
+                    "DIR": round(dir_val, 4),
+                    "Flag": "FAIL" if dir_val < DIR_THRESHOLD else "PASS",
+                }
+            )
     return pd.DataFrame(results)
 
 
 def plot_fairness_heatmap(report_df: pd.DataFrame, save_dir) -> None:
     """Recall heatmap per demographic feature."""
+    from pathlib import Path
+
     import seaborn as sns
+
+    save_dir = Path(save_dir)
+    save_dir.mkdir(parents=True, exist_ok=True)
     for feature in report_df["Feature"].unique():
         sub = report_df[report_df["Feature"] == feature]
-        pivot = sub.pivot_table(index="Model", columns="Group",
-                                values="Recall")
+        pivot = sub.pivot_table(index="Model", columns="Group", values="Recall")
         fig, ax = plt.subplots(
             figsize=(8, 3 + 0.5 * len(pivot.columns)),
         )
-        sns.heatmap(pivot, annot=True, fmt=".3f", cmap="RdYlGn",
-                    vmin=0.2, vmax=0.8, ax=ax, linewidths=0.5)
+        sns.heatmap(
+            pivot,
+            annot=True,
+            fmt=".3f",
+            cmap="RdYlGn",
+            vmin=0.2,
+            vmax=0.8,
+            ax=ax,
+            linewidths=0.5,
+        )
         ax.set_title(f"Recall by {feature} - Fairness Audit")
         plt.tight_layout()
         path = save_dir / f"fairness_recall_{feature}.png"
@@ -132,15 +155,31 @@ def run_fairness_audit() -> pd.DataFrame:
         print(f"\n  >> {model_name}")
         model = joblib.load(MODELS_DIR / f"{model_name}.pkl")
         for feat, label_map in SENSITIVE_FEATURES.items():
-            all_rows.append(audit_feature(
-                model, model_name, X_test_raw, y_test_raw,
-                X_test_scaled, feat, label_map,
-            ))
+            all_rows.append(
+                audit_feature(
+                    model,
+                    model_name,
+                    X_test_raw,
+                    y_test_raw,
+                    X_test_scaled,
+                    feat,
+                    label_map,
+                )
+            )
 
     report = pd.concat(all_rows, ignore_index=True)
-    col_order = ["Model", "Feature", "Group", "Count",
-                 "Accuracy", "Precision", "Recall",
-                 "F1-Score", "ROC-AUC", "Selection Rate"]
+    col_order = [
+        "Model",
+        "Feature",
+        "Group",
+        "Count",
+        "Accuracy",
+        "Precision",
+        "Recall",
+        "F1-Score",
+        "ROC-AUC",
+        "Selection Rate",
+    ]
     report = report[col_order]
 
     csv_path = RESULTS_DIR / "fairness_report.csv"
@@ -159,10 +198,12 @@ def run_fairness_audit() -> pd.DataFrame:
     for (model, feature), grp in report.groupby(["Model", "Feature"]):
         print(f"\n  {model} | {feature}")
         for _, row in grp.iterrows():
-            print(f"    {row['Group']:<15} n={row['Count']:>5}  "
-                  f"Recall={row['Recall']:.3f}  "
-                  f"F1={row['F1-Score']:.3f}  "
-                  f"SelRate={row['Selection Rate']:.3f}")
+            print(
+                f"    {row['Group']:<15} n={row['Count']:>5}  "
+                f"Recall={row['Recall']:.3f}  "
+                f"F1={row['F1-Score']:.3f}  "
+                f"SelRate={row['Selection Rate']:.3f}"
+            )
     return report
 
 

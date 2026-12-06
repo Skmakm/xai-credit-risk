@@ -1,0 +1,42 @@
+# Usage:
+#   docker compose up --build                  # api (:8000) + demo (:8501)
+#   docker compose --profile tools up mlflow   # tracking UI (:5000)
+#
+# The model bundle is baked into both images (artifacts/), so no volumes
+# are needed. Set API_KEY in your shell to require X-API-Key on scoring.
+
+services:
+  api:
+    build:
+      context: .
+      target: runtime
+    image: xai-credit-risk-api
+    ports:
+      - "8000:8000"
+    environment:
+      API_KEY: ${API_KEY:-}
+      LOG_LEVEL: INFO
+      ENVIRONMENT: compose
+    restart: unless-stopped
+
+  demo:
+    build:
+      context: .
+      target: demo
+    image: xai-credit-risk-demo
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
+  mlflow:
+    build:
+      context: .
+      target: mlflow
+    image: xai-credit-risk-mlflow
+    profiles:
+      - tools
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlruns:ro
+    restart: unless-stopped
