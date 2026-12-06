@@ -178,6 +178,8 @@ class TestStartupFailure:
         monkeypatch.setattr(deps, "MODELS_DIR", tmp_path / "nope")
         monkeypatch.setattr(deps, "PRODUCTION_MODELS_DIR", tmp_path / "nope2")
         monkeypatch.setattr(deps, "DATA_DIR", tmp_path / "nope3")
+        monkeypatch.setattr(deps, "SERVING_BUNDLE_PATH", tmp_path / "no.joblib")
+        monkeypatch.delenv("MODEL_BUNDLE_PATH", raising=False)
 
         with (
             pytest.raises(FileNotFoundError, match="missing"),

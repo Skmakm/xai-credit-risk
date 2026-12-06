@@ -98,37 +98,52 @@ def load_fairness():
 
 
 @st.cache_resource
-def _load_roc_auc():
-    path = RESULTS_DIR / "quick_results.pkl"
-    if not path.exists():
-        return None
-    raw = joblib.load(path)
-    if "lightgbm" in raw:
-        return raw["lightgbm"]["roc_auc"]
-    return None
+def load_serving():
+    """Load the calibrated serving bundle (same artefact as the API).
 
-
-@st.cache_resource
-def load_model():
-    path = MODELS_DIR / "lightgbm.pkl"
-    if not path.exists():
-        st.error("Trained model not found. Run `python main.py` first.")
+    Falls back to the research artefacts (models/lightgbm.pkl +
+    data/preprocessor.pkl, uncalibrated, 0.5 threshold) when no bundle exists.
+    """
+    bundle_path = BASE_DIR / "artifacts" / "serving_bundle.joblib"
+    if bundle_path.exists():
+        b = joblib.load(bundle_path)
+        auc = b.metadata["test_metrics"]["calibrated_at_policy_threshold"]["ROC-AUC"]
+        return {
+            "model": b.model,
+            "preprocessor": b.preprocessor,
+            "calibrator": b.calibrator,
+            "threshold": float(b.threshold),
+            "roc_auc": auc,
+            "version": b.metadata["model_version"],
+        }
+    model_path, pre_path = MODELS_DIR / "lightgbm.pkl", DATA_DIR / "preprocessor.pkl"
+    if not (model_path.exists() and pre_path.exists()):
+        st.error("No model found. Run `make train-serving` (or `python main.py`).")
         st.stop()
-    return joblib.load(path)
-
-
-@st.cache_resource
-def load_preprocessor():
-    path = DATA_DIR / "preprocessor.pkl"
-    if not path.exists():
-        st.error("Preprocessor not found. Run `python main.py` first.")
-        st.stop()
-    return joblib.load(path)
+    return {
+        "model": joblib.load(model_path),
+        "preprocessor": joblib.load(pre_path),
+        "calibrator": None,
+        "threshold": 0.5,
+        "roc_auc": None,
+        "version": "research",
+    }
 
 
 @st.cache_resource
 def load_explainer(_model):
     return shap.TreeExplainer(_model)
+
+
+def _shap_row(explainer, X_scaled) -> np.ndarray:
+    """Normalise shap output across versions to one row of 23 values."""
+    sv = explainer.shap_values(X_scaled)
+    if isinstance(sv, list):
+        sv = sv[1]
+    sv = np.asarray(sv)
+    if sv.ndim == 3:
+        sv = sv[:, :, 1]
+    return sv.reshape(len(X_scaled), -1)[0, : X_scaled.shape[1]]
 
 
 def collect_inputs() -> dict:
@@ -205,13 +220,14 @@ def collect_inputs() -> dict:
     return inputs
 
 
-def predict(model, preprocessor, raw_inputs: dict):
+def predict(serving: dict, raw_inputs: dict):
     try:
         df = pd.DataFrame([raw_inputs], columns=ALL_COLS)
-        X_scaled = preprocessor.transform(df)
-        proba = model.predict_proba(X_scaled)[0]
-        prob_default = float(proba[1])
-        label = "Reject" if prob_default >= 0.5 else "Approve"
+        X_scaled = serving["preprocessor"].transform(df)
+        prob_default = float(serving["model"].predict_proba(X_scaled)[0, 1])
+        if serving["calibrator"] is not None:
+            prob_default = float(serving["calibrator"].predict([prob_default])[0])
+        label = "Reject" if prob_default >= serving["threshold"] else "Approve"
         return label, prob_default
     except Exception as e:
         st.error(f"Prediction failed: {e}")
@@ -223,7 +239,7 @@ def render_shap_chart(explainer, preprocessor, raw_inputs: dict):
         df = pd.DataFrame([raw_inputs], columns=ALL_COLS)
         X_scaled = preprocessor.transform(df)
 
-        sv = np.asarray(explainer.shap_values(X_scaled)).flatten()
+        sv = _shap_row(explainer, X_scaled)
 
         contrib = (
             pd.DataFrame(
@@ -259,7 +275,7 @@ def render_shap_chart(explainer, preprocessor, raw_inputs: dict):
             ax.text(val + offset, y_pos, f"{val:+.3f}", va="center", ha=ha, fontsize=8)
 
         fig.tight_layout()
-        st.pyplot(fig, use_container_width=True)
+        st.pyplot(fig, width="stretch")
         plt.close(fig)
 
         st.caption(
@@ -433,7 +449,7 @@ def render_fairness_analysis():
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         fig.tight_layout()
-        st.pyplot(fig, use_container_width=True)
+        st.pyplot(fig, width="stretch")
         plt.close(fig)
 
         largest_gap = sub.groupby("Group")["Selection Rate"].mean().agg(["max", "min"])
@@ -469,15 +485,16 @@ def main():
         layout="wide",
     )
 
-    model = load_model()
-    preprocessor = load_preprocessor()
-    explainer = load_explainer(model)
+    serving = load_serving()
+    preprocessor = serving["preprocessor"]
+    threshold = serving["threshold"]
+    explainer = load_explainer(serving["model"])
 
     st.sidebar.title("Client Information")
     st.sidebar.markdown("Fill in the client profile below, then press **Predict**.")
     raw_inputs = collect_inputs()
     predict_clicked = st.sidebar.button(
-        "Predict", type="primary", use_container_width=True
+        "Predict", type="primary", width="stretch"
     )
 
     st.title("Explainable AI Credit Risk Predictor")
@@ -488,7 +505,7 @@ def main():
     st.divider()
 
     if predict_clicked:
-        label, prob = predict(model, preprocessor, raw_inputs)
+        label, prob = predict(serving, raw_inputs)
         if label is None:
             return
 
@@ -504,23 +521,20 @@ def main():
             st.metric("Default Probability", f"{prob:.1%}")
 
         with col3:
-            certainty = abs(prob - 0.5) / 0.5
             st.metric(
-                "Decision Certainty",
-                f"{certainty:.0%}",
+                "Reject Threshold",
+                f"{threshold:.0%}",
                 help=(
-                    "How far the predicted probability is from the "
-                    "50 % decision boundary.  0 % = the model is "
-                    "maximally uncertain (exactly on the threshold); "
-                    "100 % = the model is maximally certain "
-                    "(probability near 0 % or 100 %).  Calculated as "
-                    "|P(default) - 0.5| / 0.5."
+                    "Cost-optimal cut-off chosen on validation data: a missed "
+                    "default is assumed to cost 5x a wrongly declined good "
+                    "customer, so the bank rejects well below 50%. "
+                    "Probabilities are calibrated (isotonic regression)."
                 ),
             )
 
-        if prob < 0.3:
+        if prob < threshold / 2:
             bar_color = "green"
-        elif prob < 0.5:
+        elif prob < threshold:
             bar_color = "orange"
         else:
             bar_color = "red"
@@ -533,12 +547,12 @@ def main():
             'height:24px;"></div></div>',
             unsafe_allow_html=True,
         )
-        roc_auc = _load_roc_auc()
+        roc_auc = serving["roc_auc"]
         auc_str = f"ROC-AUC {roc_auc:.3f}" if roc_auc else "ROC-AUC N/A"
         st.caption(
             f"Default risk: {prob:.1%}  |  "
-            f"Threshold: 50%  |  "
-            f"Model: LightGBM ({auc_str})"
+            f"Threshold: {threshold:.0%}  |  "
+            f"Model: {serving['version']} ({auc_str})"
         )
 
         st.divider()
