@@ -13,7 +13,7 @@ __pycache__
 htmlcov
 coverage.xml
 
-# Local artefacts are mounted at runtime (docker-compose.yml), never baked in
+# Research artefacts stay local; the serving bundle (artifacts/) IS baked in
 data
 models
 mlruns

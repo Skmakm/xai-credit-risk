@@ -1,0 +1,30 @@
+# Render Blueprint — FastAPI scoring service.
+#
+# One-time setup: Render dashboard -> New -> Blueprint -> select this repo.
+# Afterwards every push to main deploys automatically, but only once the
+# GitHub Actions CI checks have passed (autoDeployTrigger: checksPass).
+#
+# Render injects $PORT; the image's CMD binds uvicorn to it.
+# Render builds the Dockerfile's last stage, which is the API `runtime`.
+
+services:
+  - type: web
+    name: xai-credit-risk-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: MAX_BATCH_SIZE
+        value: "500"
+      # Optional: set API_KEY in the Render dashboard to require an
+      # X-API-Key header on scoring endpoints. Left unset so interviewers
+      # can try the Swagger UI directly.
